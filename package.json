@@ -1,0 +1,18 @@
+{
+  "name": "net.nubeio.weather",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "doctor": "brookesia doctor",
+    "build": "brookesia build",
+    "release": "brookesia release",
+    "verify": "brookesia verify",
+    "simulate": "brookesia simulate"
+  },
+  "dependencies": {
+    "@brookesia/service": "^0"
+  },
+  "devDependencies": {
+    "@rspack/cli": "^2.0.8"
+  }
+}
