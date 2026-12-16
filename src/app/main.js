@@ -3,11 +3,30 @@
  * Port of the HarryVienna ESP32 weather station base station UI as a Brookesia app:
  * current weather, next 24 h chart, 7-day forecast (Open-Meteo, no API key), plus the indoor
  * air card and the six wireless sensor slots. Every value without a real source shows "--".
+ * Network calls are asynchronous (Http RequestAsync + events); the location is chosen in an overlay
+ * and kept in the app's own storage.
  */
 
 import http from "@brookesia/service/http";
 
-var LOCATION = { name: "Ho Chi Minh City", latitude: 10.82, longitude: 106.63 };
+// Same order as CITIES in tools/gen_screen.py (button "cityN" fires action "weather.city.N").
+var CITIES = [
+    { name: "Ho Chi Minh City", latitude: 10.82, longitude: 106.63 },
+    { name: "Hanoi", latitude: 21.03, longitude: 105.85 },
+    { name: "Da Nang", latitude: 16.05, longitude: 108.22 },
+    { name: "Singapore", latitude: 1.29, longitude: 103.85 },
+    { name: "Bangkok", latitude: 13.75, longitude: 100.50 },
+    { name: "Sydney", latitude: -33.87, longitude: 151.21 },
+    { name: "Melbourne", latitude: -37.81, longitude: 144.96 },
+    { name: "Tokyo", latitude: 35.68, longitude: 139.69 },
+    { name: "Shanghai", latitude: 31.23, longitude: 121.47 },
+    { name: "London", latitude: 51.51, longitude: -0.13 },
+    { name: "Berlin", latitude: 52.52, longitude: 13.41 },
+    { name: "New York", latitude: 40.71, longitude: -74.01 }
+];
+var LOCATION = CITIES[0];
+var LOCATION_FILE = { kind: "AppFiles", relative_path: "location.json" };
+var REQUEST_TIMEOUT_MS = 20000;    // give up on an async request that never reports back
 var REFRESH_MS = 15 * 60 * 1000;   // Open-Meteo updates its model every 15 min
 var RETRY_MS = 60 * 1000;          // while there is no network
 var CLOCK_MS = 30 * 1000;
@@ -28,6 +47,7 @@ var WMO = {
 };
 
 var P = "/main/page";
+var PICKER = "/main/picker";
 var PATH = {
     location: P + "/header/location", clock: P + "/header/clock", status: P + "/header/status",
     temp: P + "/current/hero/temp", condition: P + "/current/hero/now/condition", hilo: P + "/current/hero/now/hilo",
@@ -37,6 +57,8 @@ var TILES = ["feels", "humidity", "wind", "pressure", "precip"];
 
 var utcOffsetSec = null;   // from Open-Meteo (timezone=auto); null until the first answer
 var nextFetchAt = 0;
+var pending = null;        // { id, startedAt } while an async request is in flight
+var subscriptions = [];
 
 function log() {
     brookesia.print.apply(null, ["[weather]"].concat(Array.prototype.slice.call(arguments)));
@@ -75,9 +97,13 @@ function paintClock() {
         pad2(t.getUTCHours()) + ":" + pad2(t.getUTCMinutes()));
 }
 
+var shown = false;         // true once real data is on screen; otherwise the "--" defaults are still there
+
 function showEmpty(status) {
     setText(PATH.location, LOCATION.name);
     setText(PATH.status, status);
+    if (!shown) return;
+    shown = false;
     ["temp", "condition"].forEach(function (k) { setText(PATH[k], "--"); });
     setText(PATH.hilo, "H -- / L --");
     TILES.forEach(function (k) { setText(tile(k), "--"); });
@@ -153,20 +179,11 @@ function render(data) {
     renderDaily(d);
     setText(PATH.updated, "Updated " + (typeof c.time === "string" ? c.time.replace("T", " ") : "--") + " (local time)");
     setText(PATH.status, "Online");
+    shown = true;
     paintClock();
 }
 
-function fetchWeather() {
-    var res;
-    try {
-        if (!http.available()) throw new Error("HTTP service is not available");
-        res = http.request({ url: buildUrl(), method: "Get", timeout_ms: 10000, use_crt_bundle: true,
-                             max_response_size: 32768, retry_count: 1 });
-    } catch (e) {
-        log("request failed", String(e));
-        showEmpty("No network: connect Wi-Fi in Settings");
-        return false;
-    }
+function handleResponse(res) {
     if (!res || (res.error && res.error !== "Ok") || res.status_code !== 200 || !res.body) {
         log("bad response", res && res.status_code, res && res.error, res && res.error_message);
         showEmpty("Weather service unavailable" + (res && res.status_code ? " (HTTP " + res.status_code + ")" : ""));
@@ -176,10 +193,48 @@ function fetchWeather() {
     catch (e) { log("parse failed", String(e)); showEmpty("Weather data could not be read"); return false; }
 }
 
+function failed(status) {
+    pending = null;
+    showEmpty(status);
+    nextFetchAt = Date.now() + RETRY_MS;
+}
+
+// Fire-and-forget: the answer arrives as an Http RequestCompleted / RequestFailed event,
+// so on_start returns at once and the GUI never waits for the network.
+function startFetch() {
+    try {
+        if (!http.available()) throw new Error("HTTP service is not available");
+        var id = http.requestAsync({ url: buildUrl(), method: "Get", timeout_ms: 15000, use_crt_bundle: true,
+                                     max_response_size: 32768, retry_count: 1 });
+        pending = { id: Number(typeof id === "object" && id !== null ? id.RequestId : id), startedAt: Date.now() };
+        setText(PATH.status, "Updating...");
+    } catch (e) {
+        log("request failed", String(e));
+        failed("No network: connect Wi-Fi in Settings");
+    }
+}
+
+function onHttpEvent(eventName, items) {
+    if (!pending || Number(items.RequestId) !== pending.id) return;
+    pending = null;
+    if (eventName === "RequestCompleted") {
+        nextFetchAt = Date.now() + (handleResponse(items.Response) ? REFRESH_MS : RETRY_MS);
+    } else {
+        var r = items.Response || {};
+        log("request", eventName, r.error, r.error_message);
+        failed(eventName === "RequestCanceled" ? "Update canceled" : "No network: connect Wi-Fi in Settings");
+    }
+}
+
 // One periodic timer drives the clock; the weather is fetched when it is due.
 function tick() {
     var now = Date.now();
-    if (now >= nextFetchAt) nextFetchAt = now + (fetchWeather() ? REFRESH_MS : RETRY_MS);
+    if (pending && now - pending.startedAt > REQUEST_TIMEOUT_MS) {
+        try { http.cancelRequest(pending.id); } catch (e) { /* already finished */ }
+        log("request timed out", pending.id);
+        failed("No network: connect Wi-Fi in Settings");
+    }
+    if (!pending && now >= nextFetchAt) startFetch();
     paintClock();
 }
 
@@ -188,17 +243,91 @@ function startTimer() {
     catch (e) { log("timer", String(e)); }
 }
 
+function subscribe() {
+    ["RequestCompleted", "RequestFailed", "RequestCanceled"].forEach(function (ev) {
+        try { subscriptions.push(brookesia.subscribe_service_event("Http", ev)); }
+        catch (e) { log("subscribe", ev, String(e)); }
+    });
+    var actions = ["weather.picker.open", "weather.picker.close"];
+    for (var i = 0; i < CITIES.length; i++) actions.push("weather.city." + i);
+    actions.forEach(function (a) {
+        try { callService("SystemGui", "SubscribeAction", { Action: a }); }
+        catch (e) { log("action", a, String(e)); }
+    });
+}
+
+function unsubscribe() {
+    subscriptions.forEach(function (h) { try { brookesia.unsubscribe_event(h); } catch (e) { /* gone */ } });
+    subscriptions = [];
+}
+
+// ---- location (picker overlay + persisted choice) ----
+
+function showPicker(visible) {
+    try { callService("SystemGui", "SetBinding", { Path: PICKER, Key: "hidden", Value: visible ? "false" : "true" }); }
+    catch (e) { log("picker", String(e)); }
+}
+
+function loadLocation() {
+    try {
+        var saved = JSON.parse(callService("SystemCore", "StorageRead", { Location: LOCATION_FILE }));
+        for (var i = 0; i < CITIES.length; i++) {
+            if (CITIES[i].name === saved.name) { LOCATION = CITIES[i]; return; }
+        }
+    } catch (e) { /* first run: keep the default */ }
+}
+
+function saveLocation() {
+    try { callService("SystemCore", "StorageWrite", { Location: LOCATION_FILE, Data: JSON.stringify({ name: LOCATION.name }) }); }
+    catch (e) { log("save location", String(e)); }
+}
+
+function chooseCity(index) {
+    var city = CITIES[index];
+    showPicker(false);
+    if (!city || city === LOCATION) return;
+    LOCATION = city;
+    saveLocation();
+    utcOffsetSec = null;
+    if (pending) { try { http.cancelRequest(pending.id); } catch (e) { /* done */ } pending = null; }
+    showEmpty("Loading...");
+    nextFetchAt = 0;
+    tick();
+}
+
 globalThis.brookesia_app = {
     on_start: function () {
-        showEmpty("Loading...");
+        loadLocation();
+        // The screen JSON already shows "--" everywhere: only the header needs filling here,
+        // every SetText is a synchronous GUI round trip and they add up on the panel.
+        setText(PATH.location, LOCATION.name);
+        setText(PATH.status, "Loading...");
+        subscribe();
         nextFetchAt = 0;
         tick();
         startTimer();
         return true;
     },
-    on_resume: function () { nextFetchAt = 0; tick(); return true; },
+    on_resume: function () { if (!pending) nextFetchAt = 0; tick(); return true; },
     on_timer: function () { tick(); return true; },
-    on_stop: function () { return true; }
+    on_event: function (service, eventName, itemsJson) {
+        if (service !== "Http") return true;
+        try { onHttpEvent(eventName, JSON.parse(itemsJson || "{}")); }
+        catch (e) { log("event", eventName, String(e)); }
+        return true;
+    },
+    on_action: function (action) {
+        log("action", action);
+        if (action === "weather.picker.open") showPicker(true);
+        else if (action === "weather.picker.close") showPicker(false);
+        else if (action.indexOf("weather.city.") === 0) chooseCity(Number(action.slice(13)));
+        return true;
+    },
+    on_stop: function () {
+        unsubscribe();
+        if (pending) { try { http.cancelRequest(pending.id); } catch (e) { /* done */ } pending = null; }
+        return true;
+    }
 };
 
-log("loaded", LOCATION.name);
+log("loaded");

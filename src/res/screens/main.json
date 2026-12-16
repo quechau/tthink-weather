@@ -18,8 +18,8 @@
       },
       "placement": {
         "mode": "absolute",
-        "x": "20dp",
-        "y": "12dp",
+        "x": "0dp",
+        "y": "0dp",
         "width": "match",
         "height": "match"
       },
@@ -30,7 +30,7 @@
           "layout": {
             "type": "flex",
             "flexFlow": "row",
-            "gap": "22dp",
+            "gap": "18dp",
             "crossAlign": "center"
           },
           "placement": {
@@ -160,8 +160,9 @@
                   },
                   "placement": {
                     "mode": "flow",
-                    "width": "wrap",
-                    "height": "wrap"
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
                   },
                   "children": [
                     {
@@ -194,6 +195,50 @@
                         "mode": "flow",
                         "width": "wrap",
                         "height": "wrap"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "location_btn",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.picker.open"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "wrap",
+                    "height": "wrap"
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "location_btn_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Change location"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
                       }
                     }
                   ]
@@ -581,6 +626,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -664,6 +715,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -749,6 +806,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -832,6 +895,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -917,6 +986,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -1000,6 +1075,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -1085,6 +1166,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -1168,6 +1255,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -1253,6 +1346,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -1336,6 +1435,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -1421,6 +1526,12 @@
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
                       },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
+                      },
                       "placement": {
                         "mode": "flow",
                         "width": "18dp",
@@ -1504,6 +1615,12 @@
                       "style": {
                         "bgColor": "${color.surface.muted}",
                         "radius": "6dp"
+                      },
+                      "partStyles": {
+                        "indicator": {
+                          "bgColor": "${color.primary.fill}",
+                          "radius": "6dp"
+                        }
                       },
                       "placement": {
                         "mode": "flow",
@@ -2344,7 +2461,7 @@
                         "fontSize": "13sp"
                       },
                       "labelProps": {
-                        "text": "µg/m³"
+                        "text": "ug/m³"
                       },
                       "placement": {
                         "mode": "flow",
@@ -2410,7 +2527,7 @@
                         "fontSize": "13sp"
                       },
                       "labelProps": {
-                        "text": "µg/m³"
+                        "text": "ug/m³"
                       },
                       "placement": {
                         "mode": "flow",
@@ -3378,8 +3495,736 @@
           ]
         }
       ],
+      "style": {
+        "padding": "16dp"
+      },
       "commonProps": {
         "scrollable": true
+      }
+    },
+    {
+      "type": "container",
+      "id": "picker",
+      "layout": {
+        "type": "flex",
+        "flexFlow": "column",
+        "gap": "18dp"
+      },
+      "placement": {
+        "mode": "absolute",
+        "x": "0dp",
+        "y": "0dp",
+        "width": "match",
+        "height": "match"
+      },
+      "children": [
+        {
+          "type": "container",
+          "id": "picker_head",
+          "layout": {
+            "type": "flex",
+            "flexFlow": "column",
+            "gap": "4dp"
+          },
+          "placement": {
+            "mode": "flow",
+            "width": "match",
+            "height": "wrap"
+          },
+          "children": [
+            {
+              "type": "label",
+              "id": "picker_title",
+              "style": {
+                "textColor": "${color.text.default}",
+                "fontSize": "28sp"
+              },
+              "labelProps": {
+                "text": "Choose location"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "wrap",
+                "height": "wrap"
+              }
+            },
+            {
+              "type": "label",
+              "id": "picker_hint",
+              "style": {
+                "textColor": "${color.text.muted}",
+                "fontSize": "16sp"
+              },
+              "labelProps": {
+                "text": "Forecast from Open-Meteo for the chosen city"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "wrap",
+                "height": "wrap"
+              }
+            }
+          ]
+        },
+        {
+          "type": "container",
+          "id": "cities",
+          "layout": {
+            "type": "flex",
+            "flexFlow": "column",
+            "gap": "10dp"
+          },
+          "placement": {
+            "mode": "flow",
+            "width": "match",
+            "height": "wrap"
+          },
+          "children": [
+            {
+              "type": "container",
+              "id": "row0",
+              "layout": {
+                "type": "flex",
+                "flexFlow": "row",
+                "gap": "10dp"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "match",
+                "height": "wrap"
+              },
+              "children": [
+                {
+                  "type": "button",
+                  "id": "city0",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.0"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city0_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Ho Chi Minh City"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city1",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.1"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city1_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Hanoi"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city2",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.2"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city2_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Da Nang"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city3",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.3"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city3_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Singapore"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "id": "row1",
+              "layout": {
+                "type": "flex",
+                "flexFlow": "row",
+                "gap": "10dp"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "match",
+                "height": "wrap"
+              },
+              "children": [
+                {
+                  "type": "button",
+                  "id": "city4",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.4"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city4_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Bangkok"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city5",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.5"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city5_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Sydney"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city6",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.6"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city6_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Melbourne"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city7",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.7"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city7_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Tokyo"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "id": "row2",
+              "layout": {
+                "type": "flex",
+                "flexFlow": "row",
+                "gap": "10dp"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "match",
+                "height": "wrap"
+              },
+              "children": [
+                {
+                  "type": "button",
+                  "id": "city8",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.8"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city8_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Shanghai"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city9",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.9"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city9_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "London"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city10",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.10"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city10_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "Berlin"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "id": "city11",
+                  "events": [
+                    {
+                      "type": "clicked",
+                      "action": "weather.city.11"
+                    }
+                  ],
+                  "style": {
+                    "bgColor": "${color.surface.muted}",
+                    "radius": "10dp",
+                    "padding": "10dp"
+                  },
+                  "placement": {
+                    "mode": "flow",
+                    "width": "0dp",
+                    "height": "wrap",
+                    "flexGrow": 1
+                  },
+                  "commonProps": {
+                    "clickable": true
+                  },
+                  "children": [
+                    {
+                      "type": "label",
+                      "id": "city11_label",
+                      "style": {
+                        "textColor": "${color.text.default}",
+                        "fontSize": "18sp"
+                      },
+                      "labelProps": {
+                        "text": "New York"
+                      },
+                      "placement": {
+                        "mode": "flow",
+                        "width": "wrap",
+                        "height": "wrap"
+                      },
+                      "commonProps": {
+                        "clickable": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "id": "picker_close",
+          "events": [
+            {
+              "type": "clicked",
+              "action": "weather.picker.close"
+            }
+          ],
+          "style": {
+            "bgColor": "${color.surface.muted}",
+            "radius": "10dp",
+            "padding": "10dp"
+          },
+          "placement": {
+            "mode": "flow",
+            "width": "wrap",
+            "height": "wrap"
+          },
+          "commonProps": {
+            "clickable": true
+          },
+          "children": [
+            {
+              "type": "label",
+              "id": "picker_close_label",
+              "style": {
+                "textColor": "${color.text.default}",
+                "fontSize": "20sp"
+              },
+              "labelProps": {
+                "text": "Close"
+              },
+              "placement": {
+                "mode": "flow",
+                "width": "wrap",
+                "height": "wrap"
+              },
+              "commonProps": {
+                "clickable": false
+              }
+            }
+          ]
+        }
+      ],
+      "style": {
+        "bgColor": "${color.bg.base}",
+        "padding": "28dp"
+      },
+      "commonProps": {
+        "hidden": true,
+        "scrollable": false
+      },
+      "bindings": {
+        "commonProps.hidden": "hidden"
       }
     }
   ]

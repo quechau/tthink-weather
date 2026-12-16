@@ -15,7 +15,9 @@ CARD = {"bgColor": "${color.surface.raised}", "radius": "14dp", "padding": "12dp
 HOURS = 12      # 24 h in 2 h steps
 DAYS = 7
 SLOTS = 6
-AIR = [("pm25", "PM2.5", "µg/m³"), ("pm10", "PM10", "µg/m³"), ("co2", "CO2", "ppm"),
+CITIES = ["Ho Chi Minh City", "Hanoi", "Da Nang", "Singapore", "Bangkok", "Sydney",
+          "Melbourne", "Tokyo", "Shanghai", "London", "Berlin", "New York"]
+AIR = [("pm25", "PM2.5", "ug/m³"), ("pm10", "PM10", "ug/m³"), ("co2", "CO2", "ppm"),
        ("voc", "VOC", "index"), ("nox", "NOx", "index"), ("itemp", "Temp", "°C"), ("ihum", "Humidity", "%")]
 
 
@@ -46,7 +48,38 @@ def section_title(node_id, text):
 def bar(node_id, height="90dp"):
     return {"type": "progressBar", "id": node_id, "rangeProps": {"value": 0, "min": 0, "max": 100},
             "style": {"bgColor": "${color.surface.muted}", "radius": "6dp"},
+            "partStyles": {"indicator": {"bgColor": "${color.primary.fill}", "radius": "6dp"}},
             "placement": {"mode": "flow", "width": "18dp", "height": height}}
+
+
+def button(node_id, text, action, size="18sp", width="wrap"):
+    return {"type": "button", "id": node_id, "events": [{"type": "clicked", "action": action}],
+            "style": {"bgColor": "${color.surface.muted}", "radius": "10dp", "padding": "10dp"},
+            "placement": {"mode": "flow", "width": width, "height": "wrap"},
+            "commonProps": {"clickable": True},
+            "children": [dict(label(node_id + "_label", text, size), commonProps={"clickable": False})]}
+
+
+def picker():
+    """Location picker overlay, hidden until the header button opens it."""
+    rows = []
+    for r in range(0, len(CITIES), 4):
+        rows.append(box("row%d" % (r // 4), [button("city%d" % i, CITIES[i], "weather.city.%d" % i, width="0dp")
+                                             for i in range(r, min(r + 4, len(CITIES)))],
+                        flow="row", gap="10dp"))
+        for child in rows[-1]["children"]:
+            child["placement"]["flexGrow"] = 1
+    node = box("picker", [
+        box("picker_head", [label("picker_title", "Choose location", "28sp"),
+                            label("picker_hint", "Forecast from Open-Meteo for the chosen city", "16sp", MUTED)],
+            gap="4dp"),
+        box("cities", rows, gap="10dp"),
+        button("picker_close", "Close", "weather.picker.close", "20sp"),
+    ], gap="18dp", style={"bgColor": "${color.bg.base}", "padding": "28dp"})
+    node["placement"] = {"mode": "absolute", "x": "0dp", "y": "0dp", "width": "match", "height": "match"}
+    node["commonProps"] = {"hidden": True, "scrollable": False}
+    node["bindings"] = {"commonProps.hidden": "hidden"}
+    return node
 
 
 def build():
@@ -55,7 +88,7 @@ def build():
         label("location", "--", "20sp", MUTED),
         label("clock", "--", "20sp", MUTED),
         label("status", "Waiting for Wi-Fi", "18sp", MUTED),
-    ], flow="row", gap="22dp", cross="center")
+    ], flow="row", gap="18dp", cross="center")
 
     tiles = [box("t_" + key, [label(key + "_title", title, "16sp", MUTED), label(key, "--", "24sp")],
                  gap="2dp", width="0dp", style=CARD, grow=True)
@@ -64,7 +97,8 @@ def build():
     current = box("current", [
         box("hero", [label("temp", "--", "60sp"),
                      box("now", [label("condition", "--", "26sp"), label("hilo", "H -- / L --", "20sp", MUTED)],
-                         gap="4dp", width="wrap")],
+                         gap="4dp", width="0dp", grow=True),
+                     button("location_btn", "Change location", "weather.picker.open", "18sp")],
             flow="row", gap="28dp", style=CARD, cross="center"),
         box("details", tiles, flow="row", gap="10dp"),
     ], gap="10dp")
@@ -103,11 +137,12 @@ def build():
                             label("source", "Weather data: Open-Meteo.com", "15sp", MUTED)],
                  flow="row", gap="24dp")
 
-    page = box("page", [header, current, hourly, daily, air, sensors, footer], gap="12dp")
-    page["placement"] = {"mode": "absolute", "x": "20dp", "y": "12dp", "width": "match", "height": "match"}
+    page = box("page", [header, current, hourly, daily, air, sensors, footer], gap="12dp",
+               style={"padding": "16dp"})
+    page["placement"] = {"mode": "absolute", "x": "0dp", "y": "0dp", "width": "match", "height": "match"}
     page["commonProps"] = {"scrollable": True}
     return {"type": "viewScreen", "id": "main", "styleRefs": ["app.page"], "commonProps": {"scrollable": False},
-            "children": [page]}
+            "children": [page, picker()]}
 
 
 if __name__ == "__main__":
