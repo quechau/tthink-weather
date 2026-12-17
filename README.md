@@ -72,3 +72,8 @@ Traps:
   `/littlefs/apps/brookesia.general.app_store/cache/apps` or uninstall the old copy first (`SystemCore.UninstallApp`).
 - The simulator has no network: to preview with data, build a copy whose `startFetch` renders a saved Open-Meteo
   answer (never install that copy).
+
+## Licence
+
+Apache-2.0 (see `LICENSE`), © 2026 tthink. Weather data from Open-Meteo.com (CC BY 4.0, free for non-commercial use).
+The build-and-publish guide with a sample app is in `docs/guide/README.md`.

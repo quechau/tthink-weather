@@ -26,9 +26,9 @@ no upload page, so we would like to ask how third-party developers can submit an
 | Package | 47.7 KB `.bpk` (sha256 `c2eac360...614d`), release build signed (RSA-PSS-SHA256, META-INF), `brookesia verify` passes |
 | On-device footprint | about 450 KB of LittleFS during install, about 330 KB once installed |
 | Data source | Open-Meteo forecast API, no API key |
-| Author / contact | [TO FILL] |
-| Licence | [TO FILL] |
-| Source | [TO FILL: public repository URL, if any] |
+| Author / contact | tthink (GitHub @quechau) |
+| Licence | Apache-2.0 |
+| Source | https://github.com/quechau/tthink-weather |
 
 What it shows:
 
@@ -75,7 +75,7 @@ at 1024 x 600. Screenshots and recordings: attach `docs/guide/img/weather-open.g
   600dp) fixes it. We can share the patch if useful.
 
 Thank you,
-[TO FILL: name, company]
+tthink
 
 ---
 
