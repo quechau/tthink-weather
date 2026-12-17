@@ -1,7 +1,7 @@
 # tthink-weather (ESP-Brookesia JS app)
 
 An English weather app for ESP-Brookesia System Super (LVGL JSON UI + JavaScript, packed as `.bpk`), package id
-`net.nubeio.weather`. Data from [Open-Meteo](https://open-meteo.com) (no API key). Every value without real data
+`com.tthink.weather`. Data from [Open-Meteo](https://open-meteo.com) (no API key). Every value without real data
 shows `--`; the status pill says why (Live / Updating / Offline / Service error).
 
 Screen (1024 x 600, one page, scroll for the rest):
@@ -31,8 +31,8 @@ Screen (1024 x 600, one page, scroll for the rest):
 
 ```
 npm install
-npx brookesia build                      # -> dist/net.nubeio.weather.debug.0.4.0.bpk
-brookesia-usb --port <USB Serial/JTAG port> install dist/net.nubeio.weather.debug.0.4.0.bpk
+npx brookesia build                      # -> dist/com.tthink.weather.debug.0.4.0.bpk
+brookesia-usb --port <USB Serial/JTAG port> install dist/com.tthink.weather.debug.0.4.0.bpk
 ```
 
 The layout follows the HarryVienna base station (`weather-station-s31`): it also has the indoor air (SEN66) card and
@@ -41,6 +41,18 @@ The screen and images are generated: `python3 tools/gen_icons.py` (images as LVG
 screen for the sky layers and tile icons, RGB565A8 for the day icons and launcher icon) then
 `python3 tools/gen_screen.py` (screen JSON plus `src/app/ui_paths.js`, the node id -> path table the app uses).
 Every run-time value is a binding, so one `SetBindings` call updates the whole screen.
+
+Release (signed, to share the `.bpk` directly):
+
+```
+npx brookesia sign init      # once: sign/private.pem (git-ignored, back it up) + sign/public.pem
+npx brookesia release        # -> dist/com.tthink.weather.release.0.4.0.bpk
+npx brookesia verify         # checks the signature and every file hash
+```
+
+The public key is in `docs/release-signing-public.pem`; a recipient checks a package with `brookesia verify`.
+System Super installs a `.bpk` without checking the signature, so the check is the recipient's.
+The App Store submission draft is `docs/espressif-app-store-proposal.md`.
 
 Traps:
 

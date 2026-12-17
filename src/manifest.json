@@ -1,6 +1,6 @@
 {
   "package": {
-    "id": "net.nubeio.weather",
+    "id": "com.tthink.weather",
     "name": {
       "en": "tthink-weather"
     },

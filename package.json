@@ -1,5 +1,5 @@
 {
-  "name": "net.nubeio.weather",
+  "name": "com.tthink.weather",
   "version": "0.4.0",
   "private": true,
   "scripts": {
