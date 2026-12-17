@@ -1,0 +1,6 @@
+$ npx brookesia verify   # tthink-weather release
+Verified OK (META-INF release signature + member SHA-256 match .bpk)
+$ sha256sum dist/com.tthink.weather.release.0.4.0.bpk
+c2eac360b02a5aada8fce05732552e900c8ee2599f4c70eb4f986093f092614d  dist/com.tthink.weather.release.0.4.0.bpk
+$ npx brookesia verify --package tampered.bpk   # app/app.js changed after signing
+[brookesia] error: Content mismatch for app/app.js: package was modified after signing

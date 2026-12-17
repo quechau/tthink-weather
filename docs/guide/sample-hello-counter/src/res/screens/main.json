@@ -1,0 +1,51 @@
+{
+  "type": "viewScreen",
+  "id": "main",
+  "style": { "bgColor": "#0B1222" },
+  "children": [
+    {
+      "type": "container",
+      "id": "card",
+      "style": { "bgColor": "#1E3A8A", "bgGradientColor": "#38BDF8", "bgGradientDirection": "vertical",
+                 "radius": "28dp", "padding": "0dp" },
+      "commonProps": { "scrollable": false, "clickable": false },
+      "placement": { "mode": "relative", "align": "center", "x": "0dp", "y": "0dp", "width": "420dp", "height": "380dp" },
+      "animations": [
+        { "id": "in", "trigger": "mount", "property": "y", "from": 60, "to": 0, "duration": 500, "easing": "overshoot" }
+      ],
+      "children": [
+        { "type": "label", "id": "title", "labelProps": { "text": "Hello Brookesia" },
+          "style": { "textColor": "#FFFFFF", "fontSize": "28sp" },
+          "placement": { "mode": "relative", "align": "topMid", "x": "0dp", "y": "28dp", "width": "wrap", "height": "wrap" } },
+        { "type": "label", "id": "count", "labelProps": { "text": "0" }, "bindings": { "labelProps.text": "text" },
+          "style": { "textColor": "#FFFFFF", "fontSize": "96sp" },
+          "placement": { "mode": "relative", "align": "center", "x": "0dp", "y": "-20dp", "width": "wrap", "height": "wrap" } },
+        { "type": "label", "id": "hint", "labelProps": { "text": "0 taps" }, "bindings": { "labelProps.text": "text" },
+          "style": { "textColor": "#E0E7FF", "fontSize": "18sp" },
+          "placement": { "mode": "relative", "align": "center", "x": "0dp", "y": "50dp", "width": "wrap", "height": "wrap" } },
+        { "type": "button", "id": "tap", "events": [
+            { "type": "clicked", "action": "hello.tap" },
+            { "type": "pressed", "effects": [ { "type": "startAnimation", "target": "self", "animationId": "down" } ] },
+            { "type": "released", "effects": [ { "type": "startAnimation", "target": "self", "animationId": "up" } ] } ],
+          "animations": [
+            { "id": "down", "trigger": "manual", "property": "scale", "from": 256, "to": 232, "duration": 90, "easing": "easeOut" },
+            { "id": "up", "trigger": "manual", "property": "scale", "from": 232, "to": 256, "duration": 240, "easing": "overshoot" } ],
+          "style": { "bgColor": "#FFFFFF", "radius": "26dp", "padding": "0dp" },
+          "commonProps": { "clickable": true },
+          "placement": { "mode": "relative", "align": "bottomLeft", "x": "28dp", "y": "-28dp", "width": "220dp", "height": "52dp" },
+          "children": [ { "type": "label", "id": "tap_label", "labelProps": { "text": "Tap me" },
+                          "commonProps": { "clickable": false },
+                          "style": { "textColor": "#1E3A8A", "fontSize": "20sp" },
+                          "placement": { "mode": "relative", "align": "center", "x": "0dp", "y": "0dp", "width": "wrap", "height": "wrap" } } ] },
+        { "type": "button", "id": "reset", "events": [ { "type": "clicked", "action": "hello.reset" } ],
+          "style": { "bgColor": "#1E3A8A", "radius": "26dp", "padding": "0dp", "borderColor": "#FFFFFF", "borderWidth": 2 },
+          "commonProps": { "clickable": true },
+          "placement": { "mode": "relative", "align": "bottomRight", "x": "-28dp", "y": "-28dp", "width": "132dp", "height": "52dp" },
+          "children": [ { "type": "label", "id": "reset_label", "labelProps": { "text": "Reset" },
+                          "commonProps": { "clickable": false },
+                          "style": { "textColor": "#FFFFFF", "fontSize": "18sp" },
+                          "placement": { "mode": "relative", "align": "center", "x": "0dp", "y": "0dp", "width": "wrap", "height": "wrap" } } ] }
+      ]
+    }
+  ]
+}

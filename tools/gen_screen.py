@@ -331,7 +331,7 @@ def collect(node, prefix):
 def build():
     page = box("page", at(0, 0, "match", "match"),
                header() + [hero()] + tiles() + [chart(), days(), below_fold()])
-    page["commonProps"]["scrollable"] = True
+    page["commonProps"].update({"scrollable": True, "clickable": True})   # a non-clickable page never gets the drag
     screen = {"type": "viewScreen", "id": "main", "commonProps": {"scrollable": False},
               "style": {"bgColor": BG},
               "children": [page, picker()]}

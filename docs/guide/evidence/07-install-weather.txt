@@ -1,0 +1,9 @@
+$ brookesia-usb --port <board> install dist/com.tthink.weather.release.0.4.0.bpk
+{
+  "version": 1,
+  "op": "done",
+  "request_id": 2,
+  "ok": true,
+  "size": 47728,
+  "sha256": "c2eac360b02a5aada8fce05732552e900c8ee2599f4c70eb4f986093f092614d"
+}

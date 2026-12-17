@@ -1,0 +1,17 @@
+$ npx brookesia sign init
+$ npx brookesia release
+[brookesia] pipeline: sync-settings-assets
+[brookesia] pipeline: bundle-js
+[brookesia] pipeline: mirror-to-build
+[brookesia] pipeline: detect-services
+[brookesia] pipeline: detect-services (none)
+[brookesia] pipeline: validate
+[brookesia] pipeline: pack-gui-images
+[brookesia] pack-gui-images: 1 image(s) → /home/tstar/qs/repos-no-5/brookesia-apps/tthink-weather/docs/guide/sample-hello-counter/build/res/images via img2lv
+[brookesia] pack-gui-images: 1 image(s) from src/res/images → build/res/images
+[brookesia] pipeline: pack
+Packed: /home/tstar/qs/repos-no-5/brookesia-apps/tthink-weather/docs/guide/sample-hello-counter/dist/com.tthink.hello_counter.release.0.1.0.bpk (GUI backend: lvgl)
+Signed: wrote META-INF/hash.json and META-INF/signature.sig into /home/tstar/qs/repos-no-5/brookesia-apps/tthink-weather/docs/guide/sample-hello-counter/dist/com.tthink.hello_counter.release.0.1.0.bpk
+[brookesia] ✓ build success: 78ms
+$ npx brookesia verify
+Verified OK (META-INF release signature + member SHA-256 match .bpk)

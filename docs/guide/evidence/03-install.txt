@@ -1,0 +1,9 @@
+$ brookesia-usb --port <board> install dist/com.tthink.hello_counter.release.0.1.0.bpk
+{
+  "version": 1,
+  "op": "done",
+  "request_id": 6,
+  "ok": true,
+  "size": 21460,
+  "sha256": "897ec051685bcb9c0f2e8f976f586cd02b10be92c02a6c5e829deb8f9e43fd06"
+}

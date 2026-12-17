@@ -23,7 +23,7 @@ no upload page, so we would like to ask how third-party developers can submit an
 | Runtime | JavaScript (QuickJS), LVGL JSON UI, no native code |
 | System | `super` |
 | Services | `Http`, `SystemGui`, `SystemCore` (StorageRead / StorageWrite), `SystemTimer` |
-| Package | 47.7 KB `.bpk`, release build signed (RSA-PSS-SHA256, META-INF), `brookesia verify` passes |
+| Package | 47.7 KB `.bpk` (sha256 `c2eac360...614d`), release build signed (RSA-PSS-SHA256, META-INF), `brookesia verify` passes |
 | On-device footprint | about 450 KB of LittleFS during install, about 330 KB once installed |
 | Data source | Open-Meteo forecast API, no API key |
 | Author / contact | [TO FILL] |
@@ -44,8 +44,12 @@ How it is built: the screen is generated JSON with bindings, so each update is o
 entrance and data animations use declarative `animations` plus `StartViewAnimation` in one `ExecuteBatch`.
 Network requests are asynchronous (`Http.RequestAsync` and its events), so the app opens in about 2 s.
 
+The store already lists `brookesia.general.weather`; tthink-weather differs by its full-screen 1024 x 600 dashboard
+(hourly chart, 7-day range bars, UV / sunrise / wind direction), animated sky layers and the city picker.
+
 Tested on: a 1024 x 600 RGB panel with ESP32-S31 (ESP-IDF 6.1, System Super 0.8 from master), and the WASM simulator
-at 1024 x 600. Screenshots: [TO FILL: attach the simulator / panel screenshots].
+at 1024 x 600. Screenshots and recordings: attach `docs/guide/img/weather-open.gif`, `sky-storm.gif`,
+`weather-picker.gif` and `dashboard.png`; install and verify logs are in `docs/guide/evidence/`.
 
 ## Questions
 
@@ -79,6 +83,6 @@ Thank you,
 
 - Fill author, licence and source fields; decide whether the source is public.
 - Check the Open-Meteo terms for the intended use (non-commercial is free; commercial use needs their paid plan).
-- Attach screenshots.
+- Attach the GIFs / screenshots listed above (GitHub issues accept drag-and-drop images).
 - The private signing key is `sign/private.pem` in this folder (git-ignored). Back it up: every later version must be
   signed with the same key, or users cannot tell the new package comes from the same author.

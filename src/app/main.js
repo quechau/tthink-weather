@@ -80,7 +80,7 @@ var SKY = {
 var SKY_LAYERS = ["glow", "sun", "moon", "cloud_back", "cloud", "rain", "snow", "bolt", "fog"];
 var POS = {   // x, y of the sun / glow / moon images inside the 180 x 176 sky box
     alone: { sun: [34, 26], glow: [26, 18], moon: [53, 44] },
-    behind: { sun: [50, 8], glow: [42, 0], moon: [80, 12] }
+    behind: { sun: [58, 2], glow: [50, -6], moon: [80, 12] }
 };
 var UV_LEVELS = [[3, "Low", "#34D399"], [6, "Moderate", "#FACC15"], [8, "High", "#FB923C"],
     [11, "Very high", "#F87171"], [1000, "Extreme", "#C084FC"]];

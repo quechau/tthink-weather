@@ -1,0 +1,54 @@
+$ brookesia-usb --port <board> call SystemCore StartApp '{"AppId":15}'
+{
+  "version": 1,
+  "op": "call",
+  "request_id": 2,
+  "ok": true,
+  "result": null
+}
+$ brookesia-usb --port <board> call SystemCore GetActiveApp
+{
+  "version": 1,
+  "op": "call",
+  "request_id": 2,
+  "ok": true,
+  "result": {
+    "app_id": 15,
+    "manifest": {
+      "id": "com.tthink.weather",
+      "name": "tthink-weather",
+      "names": {
+        "en": "tthink-weather"
+      },
+      "version": "0.4.0",
+      "kind": "Runtime",
+      "visible": true,
+      "preload_dom": false,
+      "icon_id": "launcher_icon",
+      "supported_systems": [
+        "super"
+      ],
+      "services": [
+        {
+          "name": "Http",
+          "version": "0.8.2"
+        }
+      ],
+      "icon_path": "res/images/index.json"
+    },
+    "state": "Running",
+    "last_error": ""
+  }
+}
+$ brookesia-usb --port <board> call Storage GetFileSystemCapacity {"MountPoint":"/littlefs"}
+{
+  "version": 1,
+  "op": "call",
+  "request_id": 2,
+  "ok": true,
+  "result": {
+    "total_bytes": 5120000,
+    "used_bytes": 4943872,
+    "free_bytes": 176128
+  }
+}

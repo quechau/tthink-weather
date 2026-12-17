@@ -1,0 +1,15 @@
+{
+  "package": {
+    "id": "com.tthink.hello_counter",
+    "name": { "en": "Hello Counter" },
+    "version": "0.1.0",
+    "visible": true,
+    "systems": ["super"]
+  },
+  "runtime": {
+    "type": "JavaScript",
+    "entry": "app/main.js",
+    "resource_dir": "res",
+    "arguments": []
+  }
+}

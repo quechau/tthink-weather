@@ -1,0 +1,10 @@
+$ curl -s https://brookesia-app-store.espressif.com/api/v1/index.json   # package, latest version
+brookesia.general.nes_emulator 0.2.1
+brookesia.general.music_player 0.2.1
+brookesia.general.flappy_bird 0.3.0
+brookesia.general.ai_chatbot 0.2.1
+brookesia.general.camera 0.2.1
+brookesia.general.calculator 0.3.0
+brookesia.general.2048 0.3.0
+brookesia.general.clock 0.2.0
+brookesia.general.weather 0.2.0

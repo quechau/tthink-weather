@@ -1,0 +1,37 @@
+$ brookesia-usb --port <board> call SystemCore StartApp '{"AppId":14}'
+{
+  "version": 1,
+  "op": "call",
+  "request_id": 2,
+  "ok": true,
+  "result": null
+}
+$ brookesia-usb --port <board> call SystemCore GetActiveApp
+{
+  "version": 1,
+  "op": "call",
+  "request_id": 2,
+  "ok": true,
+  "result": {
+    "app_id": 14,
+    "manifest": {
+      "id": "com.tthink.hello_counter",
+      "name": "Hello Counter",
+      "names": {
+        "en": "Hello Counter"
+      },
+      "version": "0.1.0",
+      "kind": "Runtime",
+      "visible": true,
+      "preload_dom": false,
+      "icon_id": "launcher_icon",
+      "supported_systems": [
+        "super"
+      ],
+      "services": [],
+      "icon_path": "res/images/index.json"
+    },
+    "state": "Running",
+    "last_error": ""
+  }
+}
