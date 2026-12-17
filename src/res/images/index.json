@@ -3,9 +3,147 @@
   "images": [
     {
       "id": "launcher_icon",
-      "src": "launcher_icon.png",
+      "src": "launcher_icon.bin",
       "width": 92,
       "height": 92
+    },
+    {
+      "id": "sky_sun",
+      "src": "sky_sun.bin",
+      "width": 112,
+      "height": 112
+    },
+    {
+      "id": "sky_moon",
+      "src": "sky_moon.bin",
+      "width": 74,
+      "height": 78
+    },
+    {
+      "id": "sky_cloud_back",
+      "src": "sky_cloud_back.bin",
+      "width": 110,
+      "height": 78
+    },
+    {
+      "id": "sky_cloud",
+      "src": "sky_cloud.bin",
+      "width": 154,
+      "height": 108
+    },
+    {
+      "id": "sky_bolt",
+      "src": "sky_bolt.bin",
+      "width": 32,
+      "height": 54
+    },
+    {
+      "id": "sky_fog",
+      "src": "sky_fog.bin",
+      "width": 142,
+      "height": 36
+    },
+    {
+      "id": "sky_glow",
+      "src": "sky_glow.bin",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "id": "sky_rain",
+      "src": "sky_rain.bin",
+      "width": 120,
+      "height": 40
+    },
+    {
+      "id": "sky_snow",
+      "src": "sky_snow.bin",
+      "width": 120,
+      "height": 40
+    },
+    {
+      "id": "day_clear",
+      "src": "day_clear.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_partly",
+      "src": "day_partly.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_cloudy",
+      "src": "day_cloudy.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_fog",
+      "src": "day_fog.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_drizzle",
+      "src": "day_drizzle.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_rain",
+      "src": "day_rain.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_snow",
+      "src": "day_snow.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "day_thunder",
+      "src": "day_thunder.bin",
+      "width": 44,
+      "height": 42
+    },
+    {
+      "id": "ic_thermo",
+      "src": "ic_thermo.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_droplet",
+      "src": "ic_droplet.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_wind",
+      "src": "ic_wind.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_uv",
+      "src": "ic_uv.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_gauge",
+      "src": "ic_gauge.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_sunrise",
+      "src": "ic_sunrise.bin",
+      "width": 28,
+      "height": 28
     }
   ]
 }

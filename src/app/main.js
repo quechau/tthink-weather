@@ -1,13 +1,17 @@
 /*
  * Weather Station - an ESP-Brookesia JS app (System Super, LVGL JSON UI).
- * Port of the HarryVienna ESP32 weather station base station UI as a Brookesia app:
- * current weather, next 24 h chart, 7-day forecast (Open-Meteo, no API key), plus the indoor
- * air card and the six wireless sensor slots. Every value without a real source shows "--".
- * Network calls are asynchronous (Http RequestAsync + events); the location is chosen in an overlay
- * and kept in the app's own storage.
+ * Current conditions with an animated sky, six metric tiles, a 24 h line chart with rain bars and a 7-day forecast
+ * with temperature range bars, from Open-Meteo (no API key). Below the fold: the indoor air card and six wireless
+ * sensor slots of the HarryVienna base station; they show "--" because this board has neither.
+ *
+ * Every run-time value is a binding of the screen (tools/gen_screen.py), so one SystemGui.SetBindings call updates
+ * the whole screen; entrance and data animations are started in one SystemGui.ExecuteBatch call.
+ * Network calls are asynchronous (Http RequestAsync + events); the location is chosen in an overlay and kept in the
+ * app's own storage. Every value without a real source shows "--".
  */
 
 import http from "@brookesia/service/http";
+import { PATHS, CHART } from "./ui_paths.js";
 
 // Same order as CITIES in tools/gen_screen.py (button "cityN" fires action "weather.city.N").
 var CITIES = [
@@ -29,13 +33,15 @@ var LOCATION_FILE = { kind: "AppFiles", relative_path: "location.json" };
 var REQUEST_TIMEOUT_MS = 20000;    // give up on an async request that never reports back
 var REFRESH_MS = 15 * 60 * 1000;   // Open-Meteo updates its model every 15 min
 var RETRY_MS = 60 * 1000;          // while there is no network
-var CLOCK_MS = 30 * 1000;
+var CLOCK_MS = 20 * 1000;
 var HOURS = 12;                    // 24 h chart in 2 h steps
 var DAYS = 7;
-var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December"];
+var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
-// WMO weather interpretation codes (Open-Meteo docs)
+// WMO weather interpretation codes (Open-Meteo docs) -> text and sky kind
 var WMO = {
     0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
     45: "Fog", 48: "Rime fog",
@@ -46,19 +52,45 @@ var WMO = {
     95: "Thunderstorm", 96: "Storm, hail", 99: "Storm, hail"
 };
 
-var P = "/main/page";
-var PICKER = "/main/picker";
-var PATH = {
-    location: P + "/header/location", clock: P + "/header/clock", status: P + "/header/status",
-    temp: P + "/current/hero/temp", condition: P + "/current/hero/now/condition", hilo: P + "/current/hero/now/hilo",
-    updated: P + "/footer/updated"
+function kindOf(code) {
+    if (code <= 1) return "clear";
+    if (code === 2) return "partly";
+    if (code === 3) return "cloudy";
+    if (code === 45 || code === 48) return "fog";
+    if (code >= 51 && code <= 57) return "drizzle";
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+    if (code >= 95) return "thunder";
+    return "cloudy";
+}
+
+// Hero card gradient per sky kind (top, bottom); night only changes the clear and partly skies.
+var HERO = {
+    clear: ["#1D4ED8", "#38BDF8"], partly: ["#2563EB", "#64748B"], cloudy: ["#475569", "#1E293B"],
+    fog: ["#64748B", "#334155"], drizzle: ["#1E40AF", "#334155"], rain: ["#1E3A8A", "#1E293B"],
+    snow: ["#3B82F6", "#94A3B8"], thunder: ["#312E81", "#111827"],
+    clear_night: ["#0F172A", "#3730A3"], partly_night: ["#1E1B4B", "#334155"], empty: ["#1E293B", "#334155"]
 };
-var TILES = ["feels", "humidity", "wind", "pressure", "precip"];
+// Visible sky layers per kind; the sun / moon / glow positions depend on whether a cloud shares the sky.
+var SKY = {
+    clear: ["glow", "sun"], partly: ["glow", "sun", "cloud"], cloudy: ["cloud_back", "cloud"],
+    fog: ["cloud", "fog"], drizzle: ["cloud", "rain"], rain: ["cloud_back", "cloud", "rain"],
+    snow: ["cloud", "snow"], thunder: ["cloud_back", "cloud", "bolt", "rain"]
+};
+var SKY_LAYERS = ["glow", "sun", "moon", "cloud_back", "cloud", "rain", "snow", "bolt", "fog"];
+var POS = {   // x, y of the sun / glow / moon images inside the 180 x 176 sky box
+    alone: { sun: [34, 26], glow: [26, 18], moon: [53, 44] },
+    behind: { sun: [50, 8], glow: [42, 0], moon: [80, 12] }
+};
+var UV_LEVELS = [[3, "Low", "#34D399"], [6, "Moderate", "#FACC15"], [8, "High", "#FB923C"],
+    [11, "Very high", "#F87171"], [1000, "Extreme", "#C084FC"]];
+var MUTED = "#8B9BB8";
 
 var utcOffsetSec = null;   // from Open-Meteo (timezone=auto); null until the first answer
 var nextFetchAt = 0;
 var pending = null;        // { id, startedAt } while an async request is in flight
 var subscriptions = [];
+var shown = false;         // true once real data is on screen
 
 function log() {
     brookesia.print.apply(null, ["[weather]"].concat(Array.prototype.slice.call(arguments)));
@@ -70,128 +102,256 @@ function callService(service, fn, params, timeoutMs) {
     return result.data;
 }
 
-function setText(path, text) {
-    try { callService("SystemGui", "SetText", { Path: path, Text: String(text) }); }
-    catch (e) { log("SetText", path, String(e)); }
+// ---- batched bindings and animations ----
+
+var cache = {};
+var updates = [];
+var animations = [];
+
+function set(id, key, value) {
+    var path = PATHS[id];
+    if (!path) { log("no path", id); return; }
+    var v = String(value), k = path + "|" + key;
+    if (cache[k] === v) return;
+    cache[k] = v;
+    updates.push({ Path: path, Key: key, Value: v });
 }
 
-function setValue(path, value) {
-    try { callService("SystemGui", "SetValue", { Path: path, Value: Math.round(value) }); }
-    catch (e) { log("SetValue", path, String(e)); }
+function text(id, value) { set(id, "text", value); }
+
+function animate(id, property, from, to, duration, easing, delay) {
+    animations.push({ Name: "StartViewAnimation", Params: { Path: PATHS[id], Animation: {
+        property: property, fromMode: "Absolute", from: Math.round(from), toMode: "Absolute", to: Math.round(to),
+        duration: duration, delay: delay || 0, easing: easing || "EaseOut" } } });
 }
+
+var sources = {};          // image path -> image id, applied with SetViewSrc in the same batch
+var srcCommands = [];
+
+function setSrc(id, image) {
+    if (sources[id] === image) return;
+    sources[id] = image;
+    srcCommands.push({ Name: "SetViewSrc", Params: { Path: PATHS[id], Src: image } });
+}
+
+// Bindings go in one SetBindings call; image sources and animations, which return results, in one ExecuteBatch
+// (a batch of those cannot run from an action handler while LVGL renders, so actions only send bindings).
+function flush() {
+    if (updates.length) {
+        try { callService("SystemGui", "SetBindings", { Updates: updates }, 5000); }
+        catch (e) { log("bindings", String(e)); }
+        updates = [];
+    }
+    var commands = srcCommands.concat(animations);
+    srcCommands = [];
+    animations = [];
+    if (!commands.length) return;
+    try { callService("SystemGui", "ExecuteBatch", { Commands: commands }, 5000); }
+    catch (e) { log("gui batch", String(e)); }
+}
+
+// ---- formatting ----
 
 function ok(v) { return v !== null && v !== undefined && !isNaN(v); }
 function fmt(v, unit, digits) { return ok(v) ? Number(v).toFixed(digits || 0) + unit : "--"; }
-function describe(code) { return ok(code) ? (WMO[code] || "Code " + code) : "--"; }
 function pad2(n) { return n < 10 ? "0" + n : String(n); }
-function tile(key) { return P + "/current/details/t_" + key + "/" + key; }
-function hour(i, part) { return P + "/hourly/hours/h" + i + "/h" + i + part; }
-function day(i, part) { return P + "/daily/days/d" + i + "/d" + i + part; }
+function hhmm(iso) { return typeof iso === "string" && iso.length >= 16 ? iso.slice(11, 16) : "--"; }
 
 // Local time at the location: device UTC clock (SNTP) + the offset Open-Meteo reports.
 function paintClock() {
     var now = Date.now();
-    if (utcOffsetSec === null || now < 1700000000000) { setText(PATH.clock, "--"); return; }
+    if (utcOffsetSec === null || now < 1700000000000) { text("clock", "--:--"); text("date", "--"); return; }
     var t = new Date(now + utcOffsetSec * 1000);
-    setText(PATH.clock, WEEKDAYS[t.getUTCDay()] + " " + t.getUTCDate() + " " + MONTHS[t.getUTCMonth()] + "  " +
-        pad2(t.getUTCHours()) + ":" + pad2(t.getUTCMinutes()));
+    text("clock", pad2(t.getUTCHours()) + ":" + pad2(t.getUTCMinutes()));
+    text("date", WEEKDAYS[t.getUTCDay()] + ", " + t.getUTCDate() + " " + MONTHS[t.getUTCMonth()]);
 }
 
-var shown = false;         // true once real data is on screen; otherwise the "--" defaults are still there
+function setStatus(kind, label) {
+    set("pill_dot", "color", kind === "live" ? "#34D399" : kind === "busy" ? "#FBBF24" : "#F87171");
+    text("pill_text", label);
+}
 
-function showEmpty(status) {
-    setText(PATH.location, LOCATION.name);
-    setText(PATH.status, status);
-    if (!shown) return;
-    shown = false;
-    ["temp", "condition"].forEach(function (k) { setText(PATH[k], "--"); });
-    setText(PATH.hilo, "H -- / L --");
-    TILES.forEach(function (k) { setText(tile(k), "--"); });
-    for (var i = 0; i < HOURS; i++) {
-        setText(hour(i, "_t"), "--"); setText(hour(i, "_time"), "--"); setText(hour(i, "_rain"), "--");
-        setValue(hour(i, "_bar"), 0);
+function paintSky(kind, isDay) {
+    var visible = {};
+    var layers = kind ? SKY[kind].slice() : [];
+    if (!isDay && kind) {   // night: the moon replaces sun and glow
+        layers = layers.filter(function (l) { return l !== "sun" && l !== "glow"; });
+        if (kind === "clear" || kind === "partly") layers.unshift("moon");
     }
-    for (var d = 0; d < DAYS; d++) {
-        setText(day(d, "_day"), "--"); setText(day(d, "_cond"), "--");
-        setText(day(d, "_temp"), "-- / --"); setText(day(d, "_rain"), "--");
+    layers.forEach(function (l) { visible[l] = true; });
+    SKY_LAYERS.forEach(function (l) { set("sky_" + l, "hidden", visible[l] ? "false" : "true"); });
+    var pos = layers.indexOf("cloud") >= 0 ? POS.behind : POS.alone;
+    ["sun", "glow", "moon"].forEach(function (l) {
+        set("sky_" + l, "x", pos[l][0]);
+        set("sky_" + l, "y", pos[l][1]);
+    });
+    set("sky_cloud", "tint", kind === "rain" || kind === "thunder" ? "#CBD5E1" : "#F8FAFC");
+    var hero = !kind ? HERO.empty : (!isDay && HERO[kind + "_night"]) || HERO[kind];
+    set("hero", "bg", hero[0]);
+    set("hero", "bg2", hero[1]);
+}
+
+function paintPicker() {
+    for (var i = 0; i < CITIES.length; i++) {
+        var on = CITIES[i] === LOCATION;
+        set("city" + i, "bg", on ? "#2563EB" : "#1A2443");
+        set("city" + i, "border", on ? "#60A5FA" : "#243052");
     }
 }
+
+function showEmpty(status, statusKind) {
+    text("city", LOCATION.name);
+    setStatus(statusKind || "off", status);
+    if (shown) {
+        shown = false;
+        paintSky(null, true);
+        text("temp", "--"); text("cond", "--"); text("hilo", "H --   L --"); text("rain_today", "Rain today --");
+        text("updated", "Updated --");
+        ["feels", "wind", "uv", "pressure", "sun"].forEach(function (k) {
+            text("t_" + k + "_value", "--"); text("t_" + k + "_sub", "--"); set("t_" + k + "_sub", "color", MUTED);
+        });
+        text("t_humidity_value", "--"); set("t_humidity_bar", "value", 0);
+        set("line", "points", "[]"); set("now_dot", "hidden", "true");
+        for (var i = 0; i < HOURS; i++) { text("ht" + i, "--"); text("hm" + i, "--"); set("rb" + i, "h", 2); }
+        for (var d = 0; d < DAYS; d++) {
+            text("c" + d + "_name", "--"); text("c" + d + "_hi", "--"); text("c" + d + "_lo", "--");
+            set("c" + d + "_icon", "hidden", "true"); set("c" + d + "_fill", "y", 0); set("c" + d + "_fill", "h", 0);
+        }
+    }
+    flush();
+}
+
+// ---- rendering ----
 
 function buildUrl() {
     return "https://api.open-meteo.com/v1/forecast" +
         "?latitude=" + LOCATION.latitude + "&longitude=" + LOCATION.longitude +
-        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl" +
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m," +
+        "wind_direction_10m,pressure_msl,is_day" +
         "&hourly=temperature_2m,precipitation_probability" +
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum," +
+        "precipitation_probability_max,sunrise,sunset,uv_index_max" +
         "&timezone=auto&forecast_days=" + DAYS + "&wind_speed_unit=kmh";
 }
 
-function renderHourly(h, currentTime) {
+function renderCurrent(c, d) {
+    var code = ok(c.weather_code) ? Number(c.weather_code) : null;
+    var kind = code === null ? null : kindOf(code);
+    paintSky(kind, c.is_day !== 0);
+    text("temp", fmt(c.temperature_2m, "°"));
+    text("cond", code === null ? "--" : (WMO[code] || "Code " + code));
+    var max = d.temperature_2m_max || [], min = d.temperature_2m_min || [];
+    var rain = d.precipitation_sum || [], rainP = d.precipitation_probability_max || [];
+    text("hilo", "H " + fmt(max[0], "°") + "   L " + fmt(min[0], "°"));
+    text("rain_today", "Rain today " + fmt(rain[0], " mm", 1) + (ok(rainP[0]) ? "  ·  " + rainP[0] + "%" : ""));
+
+    text("t_feels_value", fmt(c.apparent_temperature, "°"));
+    text("t_feels_sub", "Actual " + fmt(c.temperature_2m, "°", 1));
+    text("t_humidity_value", fmt(c.relative_humidity_2m, "%"));
+    set("t_humidity_bar", "value", ok(c.relative_humidity_2m) ? Math.round(c.relative_humidity_2m) : 0);
+    text("t_wind_value", fmt(c.wind_speed_10m, " km/h"));
+    text("t_wind_sub", ok(c.wind_direction_10m) ? "from " + COMPASS[Math.round(c.wind_direction_10m / 45) % 8] : "--");
+    var uv = (d.uv_index_max || [])[0];
+    text("t_uv_value", fmt(uv, "", 1));
+    var level = null;
+    if (ok(uv)) for (var i = 0; i < UV_LEVELS.length; i++) { if (uv < UV_LEVELS[i][0]) { level = UV_LEVELS[i]; break; } }
+    text("t_uv_sub", level ? level[1] + " (max today)" : "--");
+    set("t_uv_sub", "color", level ? level[2] : MUTED);
+    text("t_pressure_value", fmt(c.pressure_msl, ""));
+    text("t_pressure_sub", ok(c.pressure_msl) ? "hPa at sea level" : "--");
+    text("t_sun_value", hhmm((d.sunrise || [])[0]));
+    text("t_sun_sub", "Sunset " + hhmm((d.sunset || [])[0]));
+    ["feels", "wind", "pressure", "sun"].forEach(function (k) { set("t_" + k + "_sub", "color", MUTED); });
+    return kind;
+}
+
+function renderHourly(h, currentTime, animate_) {
     var times = h.time || [], temps = h.temperature_2m || [], rain = h.precipitation_probability || [];
     // first hourly slot at or after the current local hour ("YYYY-MM-DDTHH:00")
     var start = 0, key = typeof currentTime === "string" ? currentTime.slice(0, 13) : "";
     for (var k = 0; k < times.length; k++) { if (times[k].slice(0, 13) >= key) { start = k; break; } }
-    var picked = [];
-    for (var i = 0; i < HOURS; i++) picked.push(start + i * 2);
-    var lo = Infinity, hi = -Infinity;
-    picked.forEach(function (idx) { if (ok(temps[idx])) { lo = Math.min(lo, temps[idx]); hi = Math.max(hi, temps[idx]); } });
-    var span = hi - lo;
-    picked.forEach(function (idx, i) {
-        var t = temps[idx];
-        setText(hour(i, "_t"), fmt(t, "°"));
-        setText(hour(i, "_time"), times[idx] ? times[idx].slice(11, 16) : "--");
-        setText(hour(i, "_rain"), fmt(rain[idx], "%"));
-        // bar height: lowest temperature of the window at 15 %, highest at 100 %
-        setValue(hour(i, "_bar"), ok(t) ? (span > 0 ? 15 + 85 * (t - lo) / span : 60) : 0);
+    var idx = [], lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < HOURS; i++) {
+        idx.push(start + i * 2);
+        var t = temps[start + i * 2];
+        if (ok(t)) { lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    }
+    var span = hi - lo, step = (CHART.right - CHART.left) / HOURS, points = [];
+    idx.forEach(function (n, i) {
+        var t = temps[n], px = Math.round(CHART.left + step * (i + 0.5));
+        var py = ok(t) ? Math.round(66 + (span > 0 ? (hi - t) / span : 0.5) * 44) : null;
+        if (py !== null) points.push({ x: px, y: py });
+        text("ht" + i, fmt(t, "°"));
+        set("ht" + i, "y", (py === null ? 88 : py) - 30);
+        text("hm" + i, i === 0 ? "Now" : hhmm(times[n]));
+        var bar = ok(rain[n]) ? Math.max(2, Math.round(rain[n] * 0.3)) : 2;
+        set("rb" + i, "h", bar);
+        if (i === 0 && py !== null) { set("now_dot", "x", px - 7); set("now_dot", "y", py - 7); }
+        if (animate_) {
+            animate("rb" + i, "Height", 0, bar, 600, "EaseOut", 200 + i * 45);
+            if (py !== null) animate("ht" + i, "Y", py - 16, py - 30, 450, "EaseOut", 150 + i * 45);
+        }
     });
+    set("now_dot", "hidden", points.length ? "false" : "true");
+    set("line", "points", JSON.stringify(points));
 }
 
-function renderDaily(d) {
+function renderDaily(d, animate_) {
     var times = d.time || [], codes = d.weather_code || [], max = d.temperature_2m_max || [],
-        min = d.temperature_2m_min || [], rain = d.precipitation_sum || [];
+        min = d.temperature_2m_min || [];
+    var lo = Infinity, hi = -Infinity;
     for (var i = 0; i < DAYS; i++) {
+        if (ok(min[i])) lo = Math.min(lo, min[i]);
+        if (ok(max[i])) hi = Math.max(hi, max[i]);
+    }
+    var span = hi > lo ? hi - lo : 1;
+    for (var n = 0; n < DAYS; n++) {
         var name = "--";
-        if (times[i]) {
-            var dt = new Date(times[i] + "T12:00:00Z");
-            name = i === 0 ? "Today" : (isNaN(dt.getTime()) ? "--" : WEEKDAYS[dt.getUTCDay()] + " " + dt.getUTCDate());
+        if (times[n]) {
+            var dt = new Date(times[n] + "T12:00:00Z");
+            name = n === 0 ? "Today" : (isNaN(dt.getTime()) ? "--" : WEEKDAYS[dt.getUTCDay()].slice(0, 3));
         }
-        setText(day(i, "_day"), name);
-        setText(day(i, "_cond"), describe(codes[i]));
-        setText(day(i, "_temp"), fmt(max[i], "°") + " / " + fmt(min[i], "°"));
-        setText(day(i, "_rain"), fmt(rain[i], " mm", 1));
+        text("c" + n + "_name", name);
+        setSrc("c" + n + "_icon", "day_" + (ok(codes[n]) ? kindOf(Number(codes[n])) : "cloudy"));
+        set("c" + n + "_icon", "hidden", ok(codes[n]) ? "false" : "true");
+        text("c" + n + "_hi", fmt(max[n], "°"));
+        text("c" + n + "_lo", fmt(min[n], "°"));
+        if (ok(max[n]) && ok(min[n])) {
+            set("c" + n + "_fill", "y", Math.round((hi - max[n]) / span * 34));
+            set("c" + n + "_fill", "h", Math.max(4, Math.round((max[n] - min[n]) / span * 34)));
+        }
+        if (animate_) animate("c" + n, "Y", 70, 40, 560, "Overshoot", 120 + n * 60);
     }
 }
 
-function render(data) {
+function render(data, animate_) {
     var c = data.current || {}, d = data.daily || {};
     if (ok(data.utc_offset_seconds)) utcOffsetSec = data.utc_offset_seconds;
-    setText(PATH.location, LOCATION.name);
-    setText(PATH.temp, fmt(c.temperature_2m, " °C", 1));
-    setText(PATH.condition, describe(c.weather_code));
-    var max = d.temperature_2m_max || [], min = d.temperature_2m_min || [], rain = d.precipitation_sum || [];
-    setText(PATH.hilo, "H " + fmt(max[0], "°") + " / L " + fmt(min[0], "°"));
-    setText(tile("feels"), fmt(c.apparent_temperature, " °C", 1));
-    setText(tile("humidity"), fmt(c.relative_humidity_2m, " %"));
-    setText(tile("wind"), fmt(c.wind_speed_10m, " km/h"));
-    setText(tile("pressure"), fmt(c.pressure_msl, " hPa"));
-    setText(tile("precip"), fmt(rain[0], " mm", 1));
-    renderHourly(data.hourly || {}, c.time);
-    renderDaily(d);
-    setText(PATH.updated, "Updated " + (typeof c.time === "string" ? c.time.replace("T", " ") : "--") + " (local time)");
-    setText(PATH.status, "Online");
-    shown = true;
+    text("city", LOCATION.name);
+    renderCurrent(c, d);
+    renderHourly(data.hourly || {}, c.time, animate_);
+    renderDaily(d, animate_);
+    text("updated", "Updated " + hhmm(c.time));
+    setStatus("live", "Live");
+    if (animate_) animate("temp", "Y", 30, 8, 520, "Overshoot", 0);
     paintClock();
+    shown = true;
+    flush();
 }
 
-function handleResponse(res) {
+function handleResponse(res, animate_) {
     if (!res || (res.error && res.error !== "Ok") || res.status_code !== 200 || !res.body) {
         log("bad response", res && res.status_code, res && res.error, res && res.error_message);
-        showEmpty("Weather service unavailable" + (res && res.status_code ? " (HTTP " + res.status_code + ")" : ""));
+        showEmpty("Service error");
         return false;
     }
-    try { render(JSON.parse(res.body)); return true; }
-    catch (e) { log("parse failed", String(e)); showEmpty("Weather data could not be read"); return false; }
+    try { render(JSON.parse(res.body), animate_); return true; }
+    catch (e) { log("parse failed", String(e)); showEmpty("Bad data"); return false; }
 }
+
+// ---- networking ----
+
+var animateNext = true;    // play the data animations on the first answer and after a city change
 
 function failed(status) {
     pending = null;
@@ -205,12 +365,13 @@ function startFetch() {
     try {
         if (!http.available()) throw new Error("HTTP service is not available");
         var id = http.requestAsync({ url: buildUrl(), method: "Get", timeout_ms: 15000, use_crt_bundle: true,
-                                     max_response_size: 32768, retry_count: 1 });
+                                     max_response_size: 40960, retry_count: 1 });
         pending = { id: Number(typeof id === "object" && id !== null ? id.RequestId : id), startedAt: Date.now() };
-        setText(PATH.status, "Updating...");
+        setStatus("busy", "Updating");
+        flush();
     } catch (e) {
         log("request failed", String(e));
-        failed("No network: connect Wi-Fi in Settings");
+        failed("Offline");
     }
 }
 
@@ -218,11 +379,13 @@ function onHttpEvent(eventName, items) {
     if (!pending || Number(items.RequestId) !== pending.id) return;
     pending = null;
     if (eventName === "RequestCompleted") {
-        nextFetchAt = Date.now() + (handleResponse(items.Response) ? REFRESH_MS : RETRY_MS);
+        var good = handleResponse(items.Response, animateNext);
+        if (good) animateNext = false;
+        nextFetchAt = Date.now() + (good ? REFRESH_MS : RETRY_MS);
     } else {
         var r = items.Response || {};
         log("request", eventName, r.error, r.error_message);
-        failed(eventName === "RequestCanceled" ? "Update canceled" : "No network: connect Wi-Fi in Settings");
+        failed(eventName === "RequestCanceled" ? "Canceled" : "Offline");
     }
 }
 
@@ -232,10 +395,11 @@ function tick() {
     if (pending && now - pending.startedAt > REQUEST_TIMEOUT_MS) {
         try { http.cancelRequest(pending.id); } catch (e) { /* already finished */ }
         log("request timed out", pending.id);
-        failed("No network: connect Wi-Fi in Settings");
+        failed("Offline");
     }
     if (!pending && now >= nextFetchAt) startFetch();
     paintClock();
+    flush();
 }
 
 function startTimer() {
@@ -264,8 +428,9 @@ function unsubscribe() {
 // ---- location (picker overlay + persisted choice) ----
 
 function showPicker(visible) {
-    try { callService("SystemGui", "SetBinding", { Path: PICKER, Key: "hidden", Value: visible ? "false" : "true" }); }
-    catch (e) { log("picker", String(e)); }
+    if (visible) paintPicker();
+    set("picker", "hidden", visible ? "false" : "true");
+    flush();
 }
 
 function loadLocation() {
@@ -290,7 +455,8 @@ function chooseCity(index) {
     saveLocation();
     utcOffsetSec = null;
     if (pending) { try { http.cancelRequest(pending.id); } catch (e) { /* done */ } pending = null; }
-    showEmpty("Loading...");
+    showEmpty("Loading", "busy");
+    animateNext = true;
     nextFetchAt = 0;
     tick();
 }
@@ -298,10 +464,10 @@ function chooseCity(index) {
 globalThis.brookesia_app = {
     on_start: function () {
         loadLocation();
-        // The screen JSON already shows "--" everywhere: only the header needs filling here,
-        // every SetText is a synchronous GUI round trip and they add up on the panel.
-        setText(PATH.location, LOCATION.name);
-        setText(PATH.status, "Loading...");
+        // The screen JSON already shows "--" everywhere: only the header needs filling here.
+        text("city", LOCATION.name);
+        setStatus("busy", "Loading");
+        paintSky(null, true);
         subscribe();
         nextFetchAt = 0;
         tick();
@@ -317,7 +483,6 @@ globalThis.brookesia_app = {
         return true;
     },
     on_action: function (action) {
-        log("action", action);
         if (action === "weather.picker.open") showPicker(true);
         else if (action === "weather.picker.close") showPicker(false);
         else if (action.indexOf("weather.city.") === 0) chooseCity(Number(action.slice(13)));
