@@ -1,7 +1,7 @@
 # Proposal: list tthink-weather in the ESP-Brookesia App Store
 
 Draft for the ESP-Brookesia maintainers (for example as a GitHub issue on espressif/esp-brookesia).
-Not sent yet: the fields marked `[TO FILL]` and the open points at the end need an owner's decision first.
+Sent on 2026-12-17 as https://github.com/espressif/esp-brookesia/issues/121 (images embedded from this repo).
 
 ---
 
@@ -81,8 +81,8 @@ tthink
 
 ## Before sending (for the owner)
 
-- Fill author, licence and source fields; decide whether the source is public.
+- Done: author, licence and public source filled.
 - Check the Open-Meteo terms for the intended use (non-commercial is free; commercial use needs their paid plan).
-- Attach the GIFs / screenshots listed above (GitHub issues accept drag-and-drop images).
+- Done: the issue embeds the GIFs / screenshots from `docs/guide/img/`.
 - The private signing key is `sign/private.pem` in this folder (git-ignored). Back it up: every later version must be
   signed with the same key, or users cannot tell the new package comes from the same author.
