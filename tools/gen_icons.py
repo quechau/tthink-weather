@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Draw the Weather Station images as LVGL v9 binaries in src/res/images (needs Pillow).
 
-- Hero sky layers (A8 masks, tinted by the screen through imageProps.recolor): sun, glow, moon, two clouds, rain and
+- Hero sky layers (A8 masks, tinted by the screen through imageProps.recolor): sun, moon, two clouds, rain and
   snow tiles (they loop through imageProps.offsetY), bolt, fog. One mask per layer keeps the package small and lets
   each layer animate on its own.
-- Day icons (RGB565A8, 44 x 40): the same drawings composed in colour, one per condition.
-- Tile icons (A8, 28 x 28): thermometer, droplet, wind, UV, gauge, sunrise.
+- Day icons (RGB565 on the card colour, 44 x 42): the same drawings composed in colour, one per condition.
+- Tile icons (A8, 28 x 28, one set for every layout): thermometer, droplet, wind, UV, gauge, sunrise.
 - Launcher icon (RGB565A8, 92 x 92).
-Run from the app root: python3 tools/gen_icons.py  (also rewrites res/images/index.json)
+LittleFS gives every file of more than about 512 bytes at least one 4 KB block, so the number of files counts as
+much as their size: keep images few, and under 4 KB where it is cheap. Every image except the launcher and tile icons
+is written twice: full size for the 1024 x 600 layout (images/full.json) and
+scaled by SMALL_SCALE for the 800 x 480 and 480 x 480 layouts (images/small.json, files prefixed "s_"). Both sets use
+the same image ids, and root.json loads only the set its variant needs, so the screens never scale images at run time
+(software scaling is slow on the ESP32-S31).
+Run from the app root: python3 tools/gen_icons.py  (also rewrites the image indexes and tools/sky_layout.json)
 """
 import json
 import math
@@ -19,28 +25,50 @@ from PIL import Image, ImageDraw, ImageFilter
 OUT = Path(__file__).resolve().parent.parent / "src/res/images"
 SS = 4                      # supersampling factor
 SKY_W, SKY_H = 176, 168     # hero sky canvas (layers are cropped from it; offsets go to the screen)
-CF_A8, CF_RGB565A8 = 0x0E, 0x14
+CF_A8, CF_RGB565, CF_RGB565A8 = 0x0E, 0x12, 0x14
+CARD = "#141C34"            # card colour of the 7-day forecast (tools/gen_screen.py)
+SMALL_SCALE = 0.78          # must match SMALL["s"] in tools/gen_screen.py
+SCALE, PREFIX = 1.0, ""     # set by main() for the pass that writes the small set
+
+
+def scaled(im):
+    if SCALE == 1.0:
+        return im
+    w, h = im.size
+    return im.resize((max(1, round(w * SCALE)), max(1, round(h * SCALE))), Image.LANCZOS)
 
 
 # ---------- LVGL binary writers ----------
 
 def write_a8(name, im):
-    a = im.getchannel("A") if im.mode == "RGBA" else im
+    a = scaled(im.getchannel("A") if im.mode == "RGBA" else im)
     w, h = a.size
-    (OUT / (name + ".bin")).write_bytes(struct.pack("<BBHHHHH", 0x19, CF_A8, 0, w, h, w, 0) + a.tobytes())
-    return {"id": name, "src": name + ".bin", "width": w, "height": h}
+    (OUT / (PREFIX + name + ".bin")).write_bytes(struct.pack("<BBHHHHH", 0x19, CF_A8, 0, w, h, w, 0) + a.tobytes())
+    return {"id": name, "src": PREFIX + name + ".bin", "width": w, "height": h}
+
+
+def write_rgb565(name, im, bg):
+    """Opaque RGB565 on a fixed background: 2 bytes per pixel, so a 44 x 42 icon fits one 4 KB LittleFS block."""
+    im = scaled(im.convert("RGBA"))
+    w, h = im.size
+    base = Image.new("RGBA", im.size, tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+    rgb = bytearray()
+    for r, g, b, _ in Image.alpha_composite(base, im).getdata():
+        rgb += struct.pack("<H", ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3))
+    (OUT / (PREFIX + name + ".bin")).write_bytes(struct.pack("<BBHHHHH", 0x19, CF_RGB565, 0, w, h, w * 2, 0) + bytes(rgb))
+    return {"id": name, "src": PREFIX + name + ".bin", "width": w, "height": h}
 
 
 def write_rgb565a8(name, im):
-    im = im.convert("RGBA")
+    im = scaled(im.convert("RGBA"))
     w, h = im.size
     rgb, alpha = bytearray(), bytearray()
     for r, g, b, a in im.getdata():
         rgb += struct.pack("<H", ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3))
         alpha.append(a)
     header = struct.pack("<BBHHHHH", 0x19, CF_RGB565A8, 0, w, h, w * 2, 0)
-    (OUT / (name + ".bin")).write_bytes(header + bytes(rgb) + bytes(alpha))
-    return {"id": name, "src": name + ".bin", "width": w, "height": h}
+    (OUT / (PREFIX + name + ".bin")).write_bytes(header + bytes(rgb) + bytes(alpha))
+    return {"id": name, "src": PREFIX + name + ".bin", "width": w, "height": h}
 
 
 # ---------- drawing primitives (on a supersampled "L" mask) ----------
@@ -133,18 +161,12 @@ def hero_layers(images, layout):
         images.append(write_a8("sky_" + name, cropped))
         layout[name] = {"x": x, "y": y, "w": cropped.size[0], "h": cropped.size[1]}
 
-    layer("sun", lambda m, d: sun_shape(d, 60, 60, 30))
+    layer("sun", lambda m, d: sun_shape(d, 60, 60, 30))   # the glow behind it is a shadowed circle in the screen
     layer("moon", lambda m, d: moon_shape(m, 60, 60, 36))
     layer("cloud_back", lambda m, d: cloud_shape(d, 112, 84, 104))
     layer("cloud", lambda m, d: cloud_shape(d, 82, 128, 148))
     layer("bolt", lambda m, d: bolt_shape(d, 70, 112, 1.05))
     layer("fog", lambda m, d: fog_shape(d, 14, 134, 136))
-
-    glow = Image.new("L", (128, 128), 0)
-    ImageDraw.Draw(glow).ellipse([24, 24, 104, 104], fill=200)
-    glow = glow.filter(ImageFilter.GaussianBlur(14))
-    images.append(write_a8("sky_glow", glow))
-    layout["glow"] = {"w": 128, "h": 128}
 
     # rain / snow tiles: 120 x 40, drawn twice (y and y - 40) so the pattern wraps on offsetY
     for name, fn in (("rain", drops), ("snow", flakes)):
@@ -201,7 +223,7 @@ DAY_ICONS = {
 def day_icons(images):
     for name, parts in DAY_ICONS.items():
         im = compose(parts).resize((44, 42), Image.LANCZOS)
-        images.append(write_rgb565a8("day_" + name, im))
+        images.append(write_rgb565("day_" + name, im, CARD))
 
 
 # ---------- tile icons (A8, 28 px) ----------
@@ -266,19 +288,41 @@ def launcher(images):
     images.append(write_rgb565a8("launcher_icon", bg.resize((S, S), Image.LANCZOS)))
 
 
+def index(path, images):
+    (OUT / path).write_text(json.dumps({"type": "imageSet", "images": images}, indent=2) + "\n")
+
+
 def main():
+    global SCALE, PREFIX
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in list(OUT.glob("*.bin")) + list(OUT.glob("*.png")):
+    for old in list(OUT.glob("*.bin")) + list(OUT.glob("*.png")) + list(OUT.glob("*.json")):
         old.unlink()
-    images, layout = [], {}
-    launcher(images)
-    hero_layers(images, layout)
-    day_icons(images)
-    tile_icons(images)
-    (OUT / "index.json").write_text(json.dumps({"type": "imageSet", "images": images}, indent=2) + "\n")
-    (Path(__file__).resolve().parent / "sky_layout.json").write_text(json.dumps(layout, indent=2) + "\n")
-    total = sum((OUT / i["src"]).stat().st_size for i in images)
-    print("wrote %d images, %d KB" % (len(images), total // 1024))
+    icon = []
+    launcher(icon)
+    index("launcher.json", icon)
+    layouts, total = {}, 0
+    for name, scale, prefix in (("full", 1.0, ""), ("small", SMALL_SCALE, "s_")):
+        SCALE, PREFIX = scale, prefix
+        images, layout = [], {}
+        hero_layers(images, layout)
+        day_icons(images)
+        if scale == 1.0:
+            tile_icons(images)
+            tiles = [i for i in images if i["id"].startswith("ic_")]
+        else:   # 28 px tile icons are shared by every layout
+            images += tiles
+        if scale != 1.0:   # layer offsets and sizes in the small set
+            layout = {k: {kk: round(vv * scale) for kk, vv in v.items()} for k, v in layout.items()}
+            for img in images:
+                key = img["id"][4:] if img["id"].startswith("sky_") else None
+                if key in layout:
+                    layout[key]["w"], layout[key]["h"] = img["width"], img["height"]
+        index(name + ".json", images)
+        layouts[name] = layout
+        total += sum((OUT / i["src"]).stat().st_size for i in images)
+    (Path(__file__).resolve().parent / "sky_layout.json").write_text(json.dumps(layouts, indent=2) + "\n")
+    total += (OUT / icon[0]["src"]).stat().st_size
+    print("wrote %d image files, %d KB" % (len(list(OUT.glob("*.bin"))), total // 1024))
 
 
 if __name__ == "__main__":

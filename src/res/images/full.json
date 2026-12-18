@@ -2,12 +2,6 @@
   "type": "imageSet",
   "images": [
     {
-      "id": "launcher_icon",
-      "src": "launcher_icon.bin",
-      "width": 92,
-      "height": 92
-    },
-    {
       "id": "sky_sun",
       "src": "sky_sun.bin",
       "width": 112,
@@ -42,12 +36,6 @@
       "src": "sky_fog.bin",
       "width": 142,
       "height": 36
-    },
-    {
-      "id": "sky_glow",
-      "src": "sky_glow.bin",
-      "width": 128,
-      "height": 128
     },
     {
       "id": "sky_rain",

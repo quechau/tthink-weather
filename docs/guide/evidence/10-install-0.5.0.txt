@@ -1,0 +1,29 @@
+$ npx brookesia release
+Signed: wrote META-INF/hash.json and META-INF/signature.sig into dist/com.tthink.weather.release.0.5.0.bpk
+$ npx brookesia verify --package dist/com.tthink.weather.release.0.5.0.bpk
+Verified OK (META-INF release signature + member SHA-256 match .bpk)
+$ sha256sum dist/com.tthink.weather.release.0.5.0.bpk
+f073603ce7e57180d899faae8b26519925732dde845535f0668a4df29c92c2ed  dist/com.tthink.weather.release.0.5.0.bpk
+$ unzip -l dist/com.tthink.weather.release.0.5.0.bpk | tail -1
+   289514                     92 files
+# LittleFS blocks (4 KB per file over ~512 B):
+files=92 blocks=376KB
+
+# Board: AC-LCD7 S31 (1024 x 600). Earlier 0.5.0 builds with three screen files (~590 KB of blocks) and with
+# merged screens (~450 KB) failed on this board:
+brookesia-usb: install_failed: Failed to unpack runtime app package: Failed to write destination file: /littlefs/apps/.installing/com.tthink.weather-.../res/screens/main.json
+# Final build (376 KB of blocks):
+$ brookesia-usb --port <board> call SystemCore UninstallApp {"AppId":9}   # the 0.4.0 copy
+  "ok": true
+$ brookesia-usb --port <board> install dist/com.tthink.weather.release.0.5.0.bpk
+{
+  "version": 1,
+  "op": "done",
+  "request_id": 2,
+  "ok": true,
+  "size": 61561,
+  "sha256": "f073603ce7e57180d899faae8b26519925732dde845535f0668a4df29c92c2ed"
+}
+$ brookesia-usb --port <board> call SystemCore GetActiveApp
+      "id": "com.tthink.weather",
+      "version": "0.5.0",

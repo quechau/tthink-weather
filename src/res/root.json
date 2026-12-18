@@ -1,4 +1,31 @@
 {
   "version": "0.1.0",
-  "assets": ["images/index.json", "screens/main.json", "flows/main.json"]
+  "assets": [
+    "images/launcher.json",
+    "flows/main.json",
+    "screens/main.json"
+  ],
+  "variants": [
+    {
+      "when": "${expr(${env.widthDp} >= 1000dp && ${env.heightDp} >= 560dp)}",
+      "assets": [
+        "constants/L.json",
+        "images/full.json"
+      ]
+    },
+    {
+      "when": "${expr(${env.widthDp} >= 780dp && ${env.heightDp} >= 460dp && ${env.widthDp} < 1000dp || ${env.widthDp} >= 780dp && ${env.heightDp} >= 460dp && ${env.heightDp} < 560dp)}",
+      "assets": [
+        "constants/M.json",
+        "images/small.json"
+      ]
+    },
+    {
+      "when": "${expr(${env.widthDp} < 780dp || ${env.heightDp} < 460dp)}",
+      "assets": [
+        "constants/S.json",
+        "images/small.json"
+      ]
+    }
+  ]
 }

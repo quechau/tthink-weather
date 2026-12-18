@@ -2,6 +2,8 @@
 
 Draft for the ESP-Brookesia maintainers (for example as a GitHub issue on espressif/esp-brookesia).
 Sent on 2026-12-17 as https://github.com/espressif/esp-brookesia/issues/121 (images embedded from this repo).
+Since then: 0.5.0 (2026-12-18) supports 1024 x 600, 800 x 480 and 480 x 480 class screens in one package
+(question 4 of the issue); the text below is the request as sent.
 
 ---
 

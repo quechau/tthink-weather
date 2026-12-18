@@ -4,7 +4,7 @@
     "name": {
       "en": "tthink-weather"
     },
-    "version": "0.4.0",
+    "version": "0.5.0",
     "visible": true,
     "systems": [
       "super"

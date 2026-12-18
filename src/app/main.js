@@ -1,8 +1,7 @@
 /*
- * Weather Station - an ESP-Brookesia JS app (System Super, LVGL JSON UI).
+ * tthink-weather - an ESP-Brookesia JS app (System Super, LVGL JSON UI) for 1024 x 600, 800 x 480 and 480 x 480 screens.
  * Current conditions with an animated sky, six metric tiles, a 24 h line chart with rain bars and a 7-day forecast
- * with temperature range bars, from Open-Meteo (no API key). Below the fold: the indoor air card and six wireless
- * sensor slots of the HarryVienna base station; they show "--" because this board has neither.
+ * with temperature range bars, from Open-Meteo (no API key).
  *
  * Every run-time value is a binding of the screen (tools/gen_screen.py), so one SystemGui.SetBindings call updates
  * the whole screen; entrance and data animations are started in one SystemGui.ExecuteBatch call.
@@ -11,7 +10,7 @@
  */
 
 import http from "@brookesia/service/http";
-import { PATHS, CHART } from "./ui_paths.js";
+import { PATHS, LAYOUTS } from "./ui_paths.js";
 
 // Same order as CITIES in tools/gen_screen.py (button "cityN" fires action "weather.city.N").
 var CITIES = [
@@ -78,10 +77,8 @@ var SKY = {
     snow: ["cloud", "snow"], thunder: ["cloud_back", "cloud", "bolt", "rain"]
 };
 var SKY_LAYERS = ["glow", "sun", "moon", "cloud_back", "cloud", "rain", "snow", "bolt", "fog"];
-var POS = {   // x, y of the sun / glow / moon images inside the 180 x 176 sky box
-    alone: { sun: [34, 26], glow: [26, 18], moon: [53, 44] },
-    behind: { sun: [58, 2], glow: [50, -6], moon: [80, 12] }
-};
+// Geometry of the layout root.json picked for this screen (L 1024 x 600, M 800 x 480, S 480 x 480 class).
+var G = LAYOUTS.L;
 var UV_LEVELS = [[3, "Low", "#34D399"], [6, "Moderate", "#FACC15"], [8, "High", "#FB923C"],
     [11, "Very high", "#F87171"], [1000, "Extreme", "#C084FC"]];
 var MUTED = "#8B9BB8";
@@ -180,7 +177,7 @@ function paintSky(kind, isDay) {
     }
     layers.forEach(function (l) { visible[l] = true; });
     SKY_LAYERS.forEach(function (l) { set("sky_" + l, "hidden", visible[l] ? "false" : "true"); });
-    var pos = layers.indexOf("cloud") >= 0 ? POS.behind : POS.alone;
+    var pos = layers.indexOf("cloud") >= 0 ? G.sky.behind : G.sky.alone;
     ["sun", "glow", "moon"].forEach(function (l) {
         set("sky_" + l, "x", pos[l][0]);
         set("sky_" + l, "y", pos[l][1]);
@@ -276,20 +273,21 @@ function renderHourly(h, currentTime, animate_) {
         var t = temps[start + i * 2];
         if (ok(t)) { lo = Math.min(lo, t); hi = Math.max(hi, t); }
     }
-    var span = hi - lo, step = (CHART.right - CHART.left) / HOURS, points = [];
+    var c = G.chart, span = hi - lo, points = [];
     idx.forEach(function (n, i) {
-        var t = temps[n], px = Math.round(CHART.left + step * (i + 0.5));
-        var py = ok(t) ? Math.round(66 + (span > 0 ? (hi - t) / span : 0.5) * 44) : null;
+        var t = temps[n], px = Math.round(c.left + c.step * (i + 0.5));
+        var py = ok(t) ? Math.round(c.top + (span > 0 ? (hi - t) / span : 0.5) * c.span) : null;
         if (py !== null) points.push({ x: px, y: py });
         text("ht" + i, fmt(t, "°"));
-        set("ht" + i, "y", (py === null ? 88 : py) - 30);
+        set("ht" + i, "y", (py === null ? c.label_default : py) - c.label_dy);
         text("hm" + i, i === 0 ? "Now" : hhmm(times[n]));
-        var bar = ok(rain[n]) ? Math.max(2, Math.round(rain[n] * 0.3)) : 2;
+        var bar = ok(rain[n]) ? Math.max(2, Math.round(rain[n] * c.bar_scale)) : 2;
         set("rb" + i, "h", bar);
-        if (i === 0 && py !== null) { set("now_dot", "x", px - 7); set("now_dot", "y", py - 7); }
+        if (i === 0 && py !== null) { set("now_dot", "x", px - c.dot); set("now_dot", "y", py - c.dot); }
         if (animate_) {
             animate("rb" + i, "Height", 0, bar, 600, "EaseOut", 200 + i * 45);
-            if (py !== null) animate("ht" + i, "Y", py - 16, py - 30, 450, "EaseOut", 150 + i * 45);
+            if (py !== null) animate("ht" + i, "Y", py - c.label_dy + c.label_rise, py - c.label_dy, 450, "EaseOut",
+                                     150 + i * 45);
         }
     });
     set("now_dot", "hidden", points.length ? "false" : "true");
@@ -317,10 +315,10 @@ function renderDaily(d, animate_) {
         text("c" + n + "_hi", fmt(max[n], "°"));
         text("c" + n + "_lo", fmt(min[n], "°"));
         if (ok(max[n]) && ok(min[n])) {
-            set("c" + n + "_fill", "y", Math.round((hi - max[n]) / span * 34));
-            set("c" + n + "_fill", "h", Math.max(4, Math.round((max[n] - min[n]) / span * 34)));
+            set("c" + n + "_fill", "y", Math.round((hi - max[n]) / span * G.days.track));
+            set("c" + n + "_fill", "h", Math.max(4, Math.round((max[n] - min[n]) / span * G.days.track)));
         }
-        if (animate_) animate("c" + n, "Y", 70, 40, 560, "Overshoot", 120 + n * 60);
+        if (animate_) animate("c" + n, "Y", G.days.col_from, G.days.col_y, 560, "Overshoot", 120 + n * 60);
     }
 }
 
@@ -333,7 +331,7 @@ function render(data, animate_) {
     renderDaily(d, animate_);
     text("updated", "Updated " + hhmm(c.time));
     setStatus("live", "Live");
-    if (animate_) animate("temp", "Y", 30, 8, 520, "Overshoot", 0);
+    if (animate_) animate("temp", "Y", Math.round(30 * G.s), Math.round(8 * G.s), 520, "Overshoot", 0);
     paintClock();
     shown = true;
     flush();
@@ -461,8 +459,28 @@ function chooseCity(index) {
     tick();
 }
 
+// The layout root.json loaded: from the constant its variant sets, or (older firmware without GetConstant) from the
+// screen size, with the same ranges as the variants in root.json.
+function pickLayout() {
+    var name = null;
+    try {
+        var r = callService("SystemGui", "GetConstant", { Path: "tthink.layout" });
+        name = r && (r.Value !== undefined ? r.Value : r.value);
+    } catch (e) { log("layout constant", String(e)); }
+    if (!LAYOUTS[name]) {
+        try {
+            var f = callService("SystemGui", "GetViewFrame", { Path: "/main" });
+            var w = Number(f.width), h = Number(f.height);
+            name = w >= 1000 && h >= 560 ? "L" : (w >= 780 && h >= 460 ? "M" : "S");
+        } catch (e2) { log("layout frame", String(e2)); name = "L"; }
+    }
+    G = LAYOUTS[name];
+    log("layout", name);
+}
+
 globalThis.brookesia_app = {
     on_start: function () {
+        pickLayout();
         loadLocation();
         // The screen JSON already shows "--" everywhere: only the header needs filling here.
         text("city", LOCATION.name);

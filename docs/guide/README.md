@@ -1,8 +1,9 @@
 # Build an ESP-Brookesia `.bpk` app locally, run it on a board, and publish it
 
 A hands-on guide with a minimal sample (`sample-hello-counter/`) and a full app (tthink-weather, this repository).
-Every screenshot and GIF below was recorded from the Brookesia WASM simulator at 1024 x 600; every command output in
-the evidence boxes was captured on 2026-12-17 against the AC-LCD7 S31 board (ESP32-S31, System Super 0.8, IDF 6.1).
+Every screenshot and GIF below was recorded from the Brookesia WASM simulator (1024 x 600 unless noted); every command
+output in the evidence boxes was captured on 2026-12-17 / 18 against the AC-LCD7 S31 board (ESP32-S31, System Super
+0.8, IDF 6.1).
 Full logs: [`evidence/`](evidence/).
 
 | Sample: Hello Counter | tthink-weather |
@@ -12,7 +13,8 @@ Full logs: [`evidence/`](evidence/).
 Contents: [1. How it works](#1-how-a-bpk-app-runs) · [2. Set up](#2-set-up-the-tools) ·
 [3. Create the app](#3-create-the-app) · [4. Screen and logic](#4-screen-json-and-javascript) ·
 [5. Simulate](#5-run-it-in-the-simulator) · [6. Install on the board](#6-install-on-the-board) ·
-[7. Signed release](#7-signed-release) · [8. Publish](#8-publish) · [9. Traps](#9-traps) · [References](#references)
+[7. Signed release](#7-signed-release) · [8. Publish](#8-publish) · [9. Traps](#9-traps) ·
+[10. Several screen sizes](#10-several-screen-sizes) · [References](#references)
 
 ---
 
@@ -142,9 +144,9 @@ The simulator is the real System Super compiled to WebAssembly: launcher, gestur
 board. It has no network, so tthink-weather shows `--` there; the weather GIFs in this guide come from a preview
 build that renders a saved Open-Meteo answer (that build is never installed).
 
-| Launcher (app installed) | City picker | Below the fold |
+| Launcher (app installed) | City picker | 1280 x 800 (layout L, centred) |
 |---|---|---|
-| ![launcher](img/launcher.png) | ![picker](img/weather-picker.gif) | ![scroll](img/weather-scroll.gif) |
+| ![launcher](img/launcher.png) | ![picker](img/weather-picker.gif) | ![1280 x 800](img/layout-l-1280x800.png) |
 
 Evidence, [`evidence/01-build.txt`](evidence/01-build.txt):
 
@@ -238,7 +240,63 @@ Checklist before requesting a listing:
 | Taps in the top ~60 px do nothing | Super's swipe zone | no buttons there |
 | Install fails "No space left on device" | LittleFS full (install needs room for unpack + the old copy) | uninstall the old copy (`SystemCore.UninstallApp`), clear the App Store cache, keep JSON compact |
 | `brookesia-usb` replies "request_id has already been used" | a killed session is still open on the device | wait 30 s or reset the board |
+| Install fails although the package is small | LittleFS gives every file over ~512 B at least one 4 KB block | count blocks, not bytes: fewer files, images under 4 KB where cheap (see section 10) |
+| "Failed to evaluate expression ... Missing ')'" in a variant `when` | the expression parser has no parentheses | write ranges out in full; `&&` binds tighter than `\|\|` |
+| "Invalid enum value for field 'align': top" | align names are `topLeft`, `topMid`, `topRight`, `leftMid`, `center`, ... | use `topMid` |
+| A rotating image with a soft edge shows a dark ring | LVGL rotates the half-transparent pixels of an A8 image badly | do not rotate glows; draw them with `shadowWidth` / `shadowColor` on a round container |
 | HTTP stays "TimeSyncing" | SNTP server unreachable on the network | `SNTP.SetServers ["time.google.com", ...]` |
+
+## 10. Several screen sizes
+
+One `.bpk` goes to every device; the device picks the layout when the app opens. The firmware knows its panel size
+from the board descriptor (`h_res` / `v_res`), LVGL reports it, and the GUI parser exposes it as `${env.widthDp}`,
+`${env.heightDp}` (also `widthPx`, `heightPx`, `density`, `fontScale`). `res/root.json` lists `variants`; the parser
+loads the assets of every variant whose `when` is true. The store has no per-device field: its index lists one
+package per version.
+
+![tthink-weather 0.5.0 at three sizes](img/layouts.png)
+
+tthink-weather 0.5.0 ([`evidence/09-multi-resolution.txt`](evidence/09-multi-resolution.txt)):
+
+```json
+{
+  "assets": ["images/launcher.json", "flows/main.json", "screens/main.json"],
+  "variants": [
+    { "when": "${expr(${env.widthDp} >= 1000dp && ${env.heightDp} >= 560dp)}",
+      "assets": ["constants/L.json", "images/full.json"] },
+    { "when": "${expr(${env.widthDp} >= 780dp && ${env.heightDp} >= 460dp && ${env.widthDp} < 1000dp || ...)}",
+      "assets": ["constants/M.json", "images/small.json"] },
+    { "when": "${expr(${env.widthDp} < 780dp || ${env.heightDp} < 460dp)}",
+      "assets": ["constants/S.json", "images/small.json"] }
+  ]
+}
+```
+
+| Screen | Layout | Seen in the simulator |
+|---|---|---|
+| 1024 x 600 and larger (1280 x 800: centred) | L: hero + 3 x 2 tiles, chart and 7 days below | `[weather] layout L` |
+| 800 x 480 (ESP32-S31-Korvo-1) | M: L scaled by 0.78, small images | `[weather] layout M` |
+| 480 x 480, 720 x 720 (centred) | S: one scrolling column | `[weather] layout S` |
+
+![480 x 480: top, scrolled, city picker](img/layout-s-480.png)
+
+How it is built, and what it costs on the device:
+
+- **One screen file, many layouts.** `tools/gen_screen.py` builds the tree once per layout, then merges them: a value
+  that differs between layouts becomes `${constant.g.<key>}`, and each variant loads a 2 KB constants file with the
+  values. Three separate screen files took 3 x 76 KB; the merged one is 64 KB + 3 x 2 KB.
+- **Images are not scaled at run time** (software scaling is slow on the ESP32-S31). `tools/gen_icons.py` writes a
+  full set and a 0.78 set with the same image ids (`images/full.json`, `images/small.json`); a variant loads one.
+- **Count LittleFS blocks, not bytes.** Each file over ~512 B takes at least one 4 KB block. The first 0.5.0 build
+  needed ~590 KB of blocks and failed to install on a board where 0.4.0 (~330 KB) fitted
+  ([`evidence/10-install-0.5.0.txt`](evidence/10-install-0.5.0.txt)). Fixes: merged screen, day icons as opaque
+  RGB565 (44 x 42 = 3.7 KB, one block instead of two), one 28 px tile-icon set for every layout, the sun glow drawn
+  as a shadowed circle instead of an image. Result: 92 files, 376 KB of blocks, 61 KB package.
+- **The JS reads the layout** with `SystemGui.GetConstant {"Path": "tthink.layout"}` and falls back to
+  `SystemGui.GetViewFrame {"Path": "/main"}` with the same ranges; the per-layout geometry (chart, bars, sky
+  positions) is generated into `src/app/ui_paths.js`.
+- Test every size you claim: `brookesia simulate --package <bpk> --resolution 800x480`, `480x480`, and one size
+  that matches no exact layout (for example `1280x800`).
 
 ## References
 

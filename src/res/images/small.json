@@ -1,0 +1,137 @@
+{
+  "type": "imageSet",
+  "images": [
+    {
+      "id": "sky_sun",
+      "src": "s_sky_sun.bin",
+      "width": 87,
+      "height": 87
+    },
+    {
+      "id": "sky_moon",
+      "src": "s_sky_moon.bin",
+      "width": 58,
+      "height": 61
+    },
+    {
+      "id": "sky_cloud_back",
+      "src": "s_sky_cloud_back.bin",
+      "width": 86,
+      "height": 61
+    },
+    {
+      "id": "sky_cloud",
+      "src": "s_sky_cloud.bin",
+      "width": 120,
+      "height": 84
+    },
+    {
+      "id": "sky_bolt",
+      "src": "s_sky_bolt.bin",
+      "width": 25,
+      "height": 42
+    },
+    {
+      "id": "sky_fog",
+      "src": "s_sky_fog.bin",
+      "width": 111,
+      "height": 28
+    },
+    {
+      "id": "sky_rain",
+      "src": "s_sky_rain.bin",
+      "width": 94,
+      "height": 31
+    },
+    {
+      "id": "sky_snow",
+      "src": "s_sky_snow.bin",
+      "width": 94,
+      "height": 31
+    },
+    {
+      "id": "day_clear",
+      "src": "s_day_clear.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_partly",
+      "src": "s_day_partly.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_cloudy",
+      "src": "s_day_cloudy.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_fog",
+      "src": "s_day_fog.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_drizzle",
+      "src": "s_day_drizzle.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_rain",
+      "src": "s_day_rain.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_snow",
+      "src": "s_day_snow.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "day_thunder",
+      "src": "s_day_thunder.bin",
+      "width": 34,
+      "height": 33
+    },
+    {
+      "id": "ic_thermo",
+      "src": "ic_thermo.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_droplet",
+      "src": "ic_droplet.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_wind",
+      "src": "ic_wind.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_uv",
+      "src": "ic_uv.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_gauge",
+      "src": "ic_gauge.bin",
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "ic_sunrise",
+      "src": "ic_sunrise.bin",
+      "width": 28,
+      "height": 28
+    }
+  ]
+}

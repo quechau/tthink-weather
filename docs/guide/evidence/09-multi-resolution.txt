@@ -1,0 +1,58 @@
+# tthink-weather 0.5.0 in the WASM simulator, one debug package, five screen sizes (2026-12-18)
+# command per size: npx brookesia simulate --package <bpk> --resolution <WxH>; lines from the console log
+== --resolution 1024x600
+[weather] loaded
+[weather] layout L
+App started: id(6), manifest(com.tthink.weather), total_ms(1868)
+== --resolution 800x480
+[weather] loaded
+[weather] layout M
+App started: id(6), manifest(com.tthink.weather), total_ms(1934)
+== --resolution 480x480
+[weather] loaded
+[weather] layout S
+App started: id(6), manifest(com.tthink.weather), total_ms(1694)
+== --resolution 1280x800
+[weather] loaded
+[weather] layout L
+App started: id(6), manifest(com.tthink.weather), total_ms(1866)
+== --resolution 720x720
+[weather] loaded
+[weather] layout S
+App started: id(6), manifest(com.tthink.weather), total_ms(1837)
+
+$ cat src/res/root.json
+{
+  "version": "0.1.0",
+  "assets": [
+    "images/launcher.json",
+    "flows/main.json",
+    "screens/main.json"
+  ],
+  "variants": [
+    {
+      "when": "${expr(${env.widthDp} >= 1000dp && ${env.heightDp} >= 560dp)}",
+      "assets": [
+        "constants/L.json",
+        "images/full.json"
+      ]
+    },
+    {
+      "when": "${expr(${env.widthDp} >= 780dp && ${env.heightDp} >= 460dp && ${env.widthDp} < 1000dp || ${env.widthDp} >= 780dp && ${env.heightDp} >= 460dp && ${env.heightDp} < 560dp)}",
+      "assets": [
+        "constants/M.json",
+        "images/small.json"
+      ]
+    },
+    {
+      "when": "${expr(${env.widthDp} < 780dp || ${env.heightDp} < 460dp)}",
+      "assets": [
+        "constants/S.json",
+        "images/small.json"
+      ]
+    }
+  ]
+}
+
+$ python3 tools/gen_screen.py
+wrote screen 64 KB + constants L 2 KB, M 2 KB, S 2 KB, 181 values per layout, 150 paths
